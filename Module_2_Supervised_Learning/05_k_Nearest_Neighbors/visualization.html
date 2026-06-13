@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>KNN — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#10b981;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(52,211,153,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(16,185,129,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:600px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:flex-end}
+.ctrl{flex:1;min-width:150px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.ctrl input[type=text],.ctrl input[type=number]{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none}
+.btn{background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#22d3ee;font-weight:700}.hl3{color:#f59e0b;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.math-table th{background:rgba(16,185,129,.12);color:var(--accent);padding:9px 12px;border-bottom:2px solid var(--border);text-align:left;font-size:.78rem}
+.math-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);font-family:'Courier New',monospace}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.step-formula{font-family:'Courier New',monospace;font-size:.82rem;line-height:1.9;color:var(--text2)}
+.step-result{color:#10b981;font-weight:700}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:240px}
+.neighbor-row{background:rgba(16,185,129,.1)!important}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 2 › k-Nearest Neighbors</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 02 — TOPIC 05</div>
+  <h1>👥 k-Nearest Neighbors</h1>
+  <p>Every Euclidean, Manhattan, and Minkowski distance computed per pair. Adjust K and instantly see which neighbors vote and how the prediction changes.</p>
+</div>
+
+<div class="container">
+
+  <!-- KNN CALCULATOR -->
+  <div class="section">
+    <div class="section-title">🔢 KNN Distance Calculator</div>
+    <div class="formula-box">
+      <span class="hl">Euclidean:</span> d = √Σ(xᵢ−zᵢ)² &nbsp;&nbsp; (Minkowski p=2)<br>
+      <span class="hl2">Manhattan:</span> d = Σ|xᵢ−zᵢ| &nbsp;&nbsp; (Minkowski p=1)<br>
+      <span class="hl3">Minkowski:</span> d = (Σ|xᵢ−zᵢ|^p)^(1/p) &nbsp;&nbsp; (generalizes both)<br>
+      Algorithm: find K nearest → majority vote (classification) or average (regression)
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Query point x₁, x₂</label>
+        <input type="text" id="query" value="5,5"></div>
+      <div class="ctrl"><label>K (number of neighbors)</label>
+        <input type="range" id="kVal" min="1" max="9" step="2" value="3" oninput="document.getElementById('kDisplay').textContent=this.value;runKNN()">
+        <div class="val" id="kDisplay">3</div></div>
+      <div class="ctrl"><label>Minkowski p</label>
+        <input type="range" id="pVal" min="1" max="5" step="1" value="2" oninput="document.getElementById('pDisplay').textContent=this.value;runKNN()">
+        <div class="val" id="pDisplay">2 (Euclidean)</div></div>
+      <div class="ctrl" style="max-width:130px"><button class="btn" onclick="runKNN()">Classify ▶</button></div>
+    </div>
+    <div id="knnOutput"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Points & Query (★)</h4><canvas id="knnChart"></canvas></div>
+      <div class="chart-box"><h4>Distance to each training point</h4><canvas id="knnDistChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TRAINING DATA -->
+  <div class="section">
+    <div class="section-title">📋 Training Data (editable)</div>
+    <div class="ctrl-row">
+      <div class="ctrl" style="flex:3"><label>Points: x₁,x₂,label (one per line)</label>
+        <textarea id="trainData" rows="8" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.85rem;resize:vertical;outline:none">2,3,0
+3,5,0
+1,4,0
+4,2,0
+7,8,1
+8,6,1
+6,9,1
+9,7,1
+5,3,2
+4,6,2
+6,4,2
+3,7,2</textarea></div>
+      <div class="ctrl" style="max-width:130px;display:flex;align-items:flex-end">
+        <button class="btn" onclick="runKNN()">Update ▶</button></div>
+    </div>
+  </div>
+
+  <!-- MINKOWSKI COMPARISON -->
+  <div class="section">
+    <div class="section-title">📊 Minkowski Distance Comparison (x=[3,4] vs z=[0,0])</div>
+    <div id="minkowskiTable"></div>
+  </div>
+
+</div>
+
+<script>
+const classColors=['rgba(99,102,241,.8)','rgba(239,68,68,.8)','rgba(16,185,129,.8)','rgba(245,158,11,.8)'];
+const classBorders=['#6366f1','#ef4444','#10b981','#f59e0b'];
+
+function getTrainData(){
+  return document.getElementById('trainData').value.split('\n').map(l=>{
+    const p=l.trim().split(',').map(Number);
+    return p.length>=3&&!isNaN(p[0])?{x1:p[0],x2:p[1],label:p[2]}:null;
+  }).filter(Boolean);
+}
+
+function euclidean(a,b){return Math.sqrt((a.x1-b.x1)**2+(a.x2-b.x2)**2)}
+function manhattan(a,b){return Math.abs(a.x1-b.x1)+Math.abs(a.x2-b.x2)}
+function minkowski(a,b,p){return Math.pow(Math.pow(Math.abs(a.x1-b.x1),p)+Math.pow(Math.abs(a.x2-b.x2),p),1/p)}
+
+function runKNN(){
+  const query=document.getElementById('query').value.split(',').map(Number);
+  if(query.length<2||isNaN(query[0])) return;
+  const q={x1:query[0],x2:query[1]};
+  const K=parseInt(document.getElementById('kVal').value);
+  const p=parseInt(document.getElementById('pVal').value);
+  document.getElementById('pDisplay').textContent=p===1?'1 (Manhattan)':p===2?'2 (Euclidean)':`${p} (Minkowski)`;
+
+  const train=getTrainData();
+  const distances=train.map(pt=>({...pt,d:minkowski(q,pt,p)})).sort((a,b)=>a.d-b.d);
+  const neighbors=distances.slice(0,K);
+
+  // Vote tally
+  const votes={};
+  neighbors.forEach(n=>{votes[n.label]=(votes[n.label]||0)+1});
+  const predLabel=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0][0];
+
+  let html=`
+    <div class="step-trace"><div class="step-num">COMPUTING ${p===1?'MANHATTAN':p===2?'EUCLIDEAN':p+'th MINKOWSKI'} DISTANCE TO ALL TRAINING POINTS</div>
+    <div class="step-formula">Query point: x = [${q.x1}, ${q.x2}]<br>
+    Formula: d = (Σ|xᵢ−zᵢ|^${p})^(1/${p})</div>
+    <table class="math-table" style="margin-top:8px"><thead><tr><th>#</th><th>Train x₁</th><th>Train x₂</th><th>Label</th><th>|Δx₁|^${p}</th><th>|Δx₂|^${p}</th><th>Sum</th><th>d = Sum^(1/${p})</th><th>K-neighbor?</th></tr></thead><tbody>
+    ${distances.map((pt,i)=>{
+      const dx=Math.pow(Math.abs(q.x1-pt.x1),p), dy=Math.pow(Math.abs(q.x2-pt.x2),p);
+      const isNeigh=i<K;
+      return`<tr class="${isNeigh?'neighbor-row':''}"><td>${i+1}</td><td>${pt.x1}</td><td>${pt.x2}</td><td>${pt.label}</td><td>${dx.toFixed(4)}</td><td>${dy.toFixed(4)}</td><td>${(dx+dy).toFixed(4)}</td><td class="${isNeigh?'result':''}">${pt.d.toFixed(4)}</td><td>${isNeigh?`✅ K-${i+1}`:''}</td></tr>`;
+    }).join('')}
+    </tbody></table></div>
+
+    <div class="step-trace"><div class="step-num">VOTE TALLY (K=${K} nearest neighbors)</div>
+    <div class="step-formula">
+    ${neighbors.map((n,i)=>`Neighbor ${i+1}: point [${n.x1},${n.x2}] → class ${n.label} (d=${n.d.toFixed(4)})`).join('<br>')}
+    <br>Votes: ${Object.entries(votes).map(([l,v])=>`Class ${l}: ${v} vote${v>1?'s':''}`).join(' | ')}<br>
+    <span class="step-result">Prediction: Class ${predLabel} (majority vote)</span></div></div>`;
+
+  document.getElementById('knnOutput').innerHTML=html;
+
+  // Charts
+  if(window.knnC) window.knnC.destroy();
+  if(window.dstC) window.dstC.destroy();
+  const labels=[...new Set(train.map(p=>p.label))].sort();
+  const datasets=labels.map((l,idx)=>({
+    label:`Class ${l}`,data:train.filter(p=>p.label===l).map(p=>({x:p.x1,y:p.x2})),
+    backgroundColor:classColors[idx%classColors.length],pointRadius:7
+  }));
+  const neighborDatasets=neighbors.map((n,i)=>({
+    label:`K${i+1}`,data:[{x:n.x1,y:n.x2}],backgroundColor:'rgba(255,255,255,.5)',
+    pointRadius:14,pointStyle:'circle',borderColor:'#fff',borderWidth:2,showLine:false
+  }));
+  datasets.push({label:'Query ★',data:[{x:q.x1,y:q.x2}],backgroundColor:'rgba(255,255,0,.9)',pointRadius:12,pointStyle:'star'});
+  window.knnC=new Chart('knnChart',{type:'scatter',data:{datasets:[...datasets,...neighborDatasets]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+
+  window.dstC=new Chart('knnDistChart',{type:'bar',data:{labels:distances.map((_,i)=>`p${i+1}`),datasets:[{data:distances.map(p=>+p.d.toFixed(4)),backgroundColor:distances.map((_,i)=>i<K?'rgba(16,185,129,.6)':'rgba(255,255,255,.1)'),borderColor:distances.map((_,i)=>i<K?'#10b981':'rgba(255,255,255,.2)'),borderWidth:2,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'},title:{display:true,text:`Distance (p=${p})`,color:'#94a3b8'}}}}});
+}
+
+// Minkowski table
+(function(){
+  const x=[3,4],z=[0,0];
+  const ps=[1,2,3,4,5,Infinity];
+  let html='<table class="math-table"><thead><tr><th>p</th><th>Name</th><th>Formula</th><th>Value</th></tr></thead><tbody>';
+  [1,2,3,4,5].forEach(pv=>{
+    const diffs=x.map((xi,i)=>Math.abs(xi-z[i]));
+    const val=Math.pow(diffs.reduce((a,d)=>a+Math.pow(d,pv),0),1/pv);
+    const name=pv===1?'Manhattan':pv===2?'Euclidean':`L${pv}`;
+    html+=`<tr><td>${pv}</td><td>${name}</td><td class="formula-col">(${diffs.map(d=>`|${d}|^${pv}`).join('+')}  )^(1/${pv}) = (${diffs.reduce((a,d)=>a+Math.pow(d,pv),0).toFixed(4)})^(1/${pv})</td><td class="result">${val.toFixed(4)}</td></tr>`;
+  });
+  html+='</tbody></table>';
+  document.getElementById('minkowskiTable').innerHTML=html;
+})();
+
+runKNN();
+</script>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Data Preprocessing — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#10b981;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:16px}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}
+.topbar a:hover{color:var(--accent)}
+.breadcrumb{color:var(--text2);font-size:.85rem}
+.hero{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(6,182,212,.05));
+  padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(16,185,129,.15);border:1px solid var(--accent);
+  border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px;letter-spacing:1px}
+.hero h1{font-size:2.4rem;font-weight:800;margin-bottom:12px}
+.hero p{color:var(--text2);max-width:600px;margin:0 auto;font-size:1rem;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.15rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.badge{display:inline-block;border-radius:8px;padding:4px 12px;font-size:.75rem;font-weight:700}
+.badge-green{background:rgba(16,185,129,.15);color:var(--accent)}
+.badge-blue{background:rgba(34,211,238,.15);color:#22d3ee}
+.badge-purple{background:rgba(167,139,250,.15);color:#a78bfa}
+
+/* ── CONTROLS ── */
+.ctrl-row{display:flex;flex-wrap:wrap;gap:20px;margin-bottom:24px}
+.ctrl{flex:1;min-width:200px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:8px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.ctrl input[type=number]{width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none}
+.ctrl input[type=number]:focus{border-color:var(--accent)}
+
+/* ── FORMULA BOX ── */
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:12px;
+  padding:20px;margin-bottom:20px;font-family:'Courier New',monospace;font-size:.9rem;
+  line-height:2;color:#e2e8f0}
+.formula-box .hl{color:var(--accent);font-weight:700}
+.formula-box .hl2{color:#22d3ee;font-weight:700}
+.formula-box .hl3{color:#f59e0b;font-weight:700}
+
+/* ── MATH TABLE ── */
+.math-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:16px}
+.math-table th{background:rgba(16,185,129,.1);color:var(--accent);text-align:left;
+  padding:10px 14px;border-bottom:2px solid var(--border);font-weight:700;font-size:.8rem;letter-spacing:.5px}
+.math-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.05);color:var(--text2)}
+.math-table tr:hover td{background:rgba(255,255,255,.03);color:var(--text)}
+.math-table .formula-col{font-family:'Courier New',monospace;font-size:.8rem}
+.math-table .result{color:var(--accent);font-weight:700}
+
+/* ── CHARTS ── */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px;font-weight:600}
+.chart-box canvas{max-height:240px}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px;flex-wrap:wrap}
+.tab{padding:10px 20px;background:none;border:none;color:var(--text2);cursor:pointer;
+  font-size:.9rem;border-bottom:2px solid transparent;transition:.2s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab-content{display:none}.tab-content.active{display:block}
+
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);
+  padding:16px;margin-bottom:12px;border-radius:0 8px 8px 0}
+.step-trace .step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px}
+.step-trace .step-formula{font-family:'Courier New',monospace;font-size:.85rem;line-height:1.8}
+.step-trace .step-result{color:#22d3ee;font-weight:700}
+
+.btn{display:inline-block;background:var(--accent);color:#000;border:none;
+  border-radius:8px;padding:10px 24px;font-size:.9rem;font-weight:700;cursor:pointer;transition:.2s}
+.btn:hover{opacity:.85}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.info-card{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:16px}
+.info-card h4{font-size:.8rem;color:var(--text2);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.info-card .big{font-size:1.6rem;font-weight:800;color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html">🏠 Home</a>
+  <span class="breadcrumb"> › Module 1: ML Pipeline › Data Preprocessing</span>
+</div>
+
+<div class="hero">
+  <div class="hero-badge">MODULE 01 — TOPIC 01</div>
+  <h1>📊 Data Preprocessing</h1>
+  <p>Transform raw data into model-ready features. Adjust sliders to see every normalization formula computed step-by-step with your exact values.</p>
+</div>
+
+<div class="container">
+
+  <!-- INFO CARDS -->
+  <div class="info-grid">
+    <div class="info-card"><h4>Technique</h4><div class="big" style="font-size:1.1rem;color:var(--accent)">5 Methods</div></div>
+    <div class="info-card"><h4>Key Formula</h4><div class="big" style="font-size:1.1rem">z = (x−μ)/σ</div></div>
+    <div class="info-card"><h4>Goal</h4><div class="big" style="font-size:1.1rem;color:#22d3ee">Scale Invariance</div></div>
+    <div class="info-card"><h4>When to Use</h4><div class="big" style="font-size:1.1rem;color:#f59e0b">Before Training</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="section">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('z-score')">Z-Score Standardization</button>
+      <button class="tab" onclick="showTab('minmax')">Min-Max Normalization</button>
+      <button class="tab" onclick="showTab('robust')">Robust Scaling</button>
+      <button class="tab" onclick="showTab('imputation')">Mean Imputation</button>
+    </div>
+
+    <!-- Z-SCORE -->
+    <div class="tab-content active" id="tab-z-score">
+      <div class="section-title">📐 Z-Score Standardization <span class="badge badge-green">Interactive</span></div>
+      <div class="formula-box">
+        Formula: <span class="hl">z = (x − μ) / σ</span><br>
+        Where: <span class="hl2">μ</span> = mean, <span class="hl2">σ</span> = standard deviation<br>
+        Result: z ~ N(0,1) — mean 0, std 1<br>
+        Use when: algorithm assumes normally distributed features (e.g. Linear Regression, SVM, PCA)
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl"><label>Dataset Values (comma-separated)</label>
+          <input type="text" id="z_data" value="10,20,30,40,50,60,70,80,90,100" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none">
+        </div>
+        <div class="ctrl" style="max-width:160px">
+          <label>New value to scale</label>
+          <input type="number" id="z_new" value="75">
+        </div>
+        <div class="ctrl" style="max-width:120px;display:flex;align-items:flex-end">
+          <button class="btn" onclick="computeZScore()">Compute</button>
+        </div>
+      </div>
+      <div id="z_output"></div>
+    </div>
+
+    <!-- MIN-MAX -->
+    <div class="tab-content" id="tab-minmax">
+      <div class="section-title">📐 Min-Max Normalization <span class="badge badge-blue">Interactive</span></div>
+      <div class="formula-box">
+        Formula: <span class="hl">x' = (x − x_min) / (x_max − x_min)</span><br>
+        Result: all values mapped to <span class="hl2">[0, 1]</span><br>
+        Sensitive to outliers (outlier becomes exactly 0 or 1)<br>
+        Use when: bounded input needed (neural networks, image pixels)
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl"><label>Dataset Values</label>
+          <input type="text" id="mm_data" value="200,400,700,1500,3000,5000,8000,12000" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none">
+        </div>
+        <div class="ctrl" style="max-width:120px;display:flex;align-items:flex-end">
+          <button class="btn" onclick="computeMinMax()">Compute</button>
+        </div>
+      </div>
+      <div id="mm_output"></div>
+    </div>
+
+    <!-- ROBUST -->
+    <div class="tab-content" id="tab-robust">
+      <div class="section-title">📐 Robust Scaling (IQR) <span class="badge badge-purple">Interactive</span></div>
+      <div class="formula-box">
+        Formula: <span class="hl">x' = (x − Q2) / (Q3 − Q1)</span><br>
+        Q1 = 25th percentile, <span class="hl2">Q2 = median</span>, Q3 = 75th percentile<br>
+        IQR = Q3 − Q1  (Interquartile Range)<br>
+        Outlier-resistant: extreme values don't dominate the scale
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl"><label>Dataset Values</label>
+          <input type="text" id="rb_data" value="15,18,20,22,25,27,30,35,500,1000" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none">
+        </div>
+        <div class="ctrl" style="max-width:120px;display:flex;align-items:flex-end">
+          <button class="btn" onclick="computeRobust()">Compute</button>
+        </div>
+      </div>
+      <div id="rb_output"></div>
+    </div>
+
+    <!-- IMPUTATION -->
+    <div class="tab-content" id="tab-imputation">
+      <div class="section-title">📐 Mean Imputation <span class="badge badge-green">Interactive</span></div>
+      <div class="formula-box">
+        Missing Value Strategy: <span class="hl">x̂_missing = μ = (Σ xᵢ) / n_observed</span><br>
+        Steps:<br>
+        &nbsp;&nbsp;1. Count observed (non-null) values<br>
+        &nbsp;&nbsp;2. Compute their mean<br>
+        &nbsp;&nbsp;3. Replace NaN with mean<br>
+        Alternative: median (robust to outliers), mode (categorical)
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl"><label>Values (use 'nan' for missing)</label>
+          <input type="text" id="imp_data" value="25,30,nan,28,35,nan,22,40,nan,32" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none">
+        </div>
+        <div class="ctrl" style="max-width:120px;display:flex;align-items:flex-end">
+          <button class="btn" onclick="computeImputation()">Compute</button>
+        </div>
+      </div>
+      <div id="imp_output"></div>
+    </div>
+  </div><!-- /section -->
+
+  <!-- CHART COMPARISON -->
+  <div class="section">
+    <div class="section-title">📈 Before vs After Scaling Comparison</div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Original Data Distribution</h4><canvas id="origChart"></canvas></div>
+      <div class="chart-box"><h4>After Z-Score Standardization</h4><canvas id="zChart"></canvas></div>
+      <div class="chart-box"><h4>After Min-Max Normalization</h4><canvas id="mmChart"></canvas></div>
+      <div class="chart-box"><h4>After Robust Scaling</h4><canvas id="rbChart"></canvas></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* ── TABS ── */
+function showTab(id){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+/* ── Z-SCORE ── */
+function computeZScore(){
+  const raw = document.getElementById('z_data').value.split(',').map(Number).filter(v=>!isNaN(v));
+  const xNew = parseFloat(document.getElementById('z_new').value);
+  if(!raw.length) return;
+  const n = raw.length;
+  const mu = raw.reduce((a,b)=>a+b,0)/n;
+  const variance = raw.reduce((a,v)=>a+(v-mu)**2,0)/n;
+  const sigma = Math.sqrt(variance);
+  const scaled = raw.map(v=>((v-mu)/sigma).toFixed(4));
+
+  let html = `
+    <div class="step-trace"><div class="step-num">STEP 1 — Compute Mean</div>
+    <div class="step-formula">μ = (${raw.join(' + ')}) / ${n}<br>
+      &nbsp;&nbsp;= ${raw.reduce((a,b)=>a+b,0).toFixed(2)} / ${n}<br>
+      &nbsp;&nbsp;<span class="step-result">= ${mu.toFixed(4)}</span>
+    </div></div>
+    <div class="step-trace"><div class="step-num">STEP 2 — Compute Variance</div>
+    <div class="step-formula">σ² = Σ(xᵢ − μ)² / n<br>
+      ${raw.map(v=>`&nbsp;&nbsp;(${v} − ${mu.toFixed(2)})² = ${((v-mu)**2).toFixed(4)}`).join('<br>')}<br>
+      Σ = ${raw.reduce((a,v)=>a+(v-mu)**2,0).toFixed(4)}<br>
+      σ² = ${variance.toFixed(4)} → <span class="step-result">σ = ${sigma.toFixed(4)}</span>
+    </div></div>
+    <div class="step-trace"><div class="step-num">STEP 3 — Standardize Each Value</div>
+    <div class="step-formula">z = (x − μ) / σ</div></div>
+    <table class="math-table"><thead><tr><th>xᵢ</th><th>xᵢ − μ</th><th>(xᵢ − μ)/σ</th><th>Standardized z</th></tr></thead><tbody>
+    ${raw.map(v=>`<tr><td>${v}</td><td class="formula-col">${v.toFixed(2)} − ${mu.toFixed(4)} = ${(v-mu).toFixed(4)}</td><td class="formula-col">${(v-mu).toFixed(4)} / ${sigma.toFixed(4)}</td><td class="result">${((v-mu)/sigma).toFixed(4)}</td></tr>`).join('')}
+    </tbody></table>`;
+
+  if(!isNaN(xNew)){
+    const zNew = ((xNew-mu)/sigma).toFixed(4);
+    html += `<div class="step-trace" style="margin-top:16px"><div class="step-num">NEW VALUE: x = ${xNew}</div>
+      <div class="step-formula">z = (${xNew} − ${mu.toFixed(4)}) / ${sigma.toFixed(4)} = ${(xNew-mu).toFixed(4)} / ${sigma.toFixed(4)} <span class="step-result">= ${zNew}</span></div></div>`;
+  }
+  document.getElementById('z_output').innerHTML = html;
+  updateCharts(raw);
+}
+
+/* ── MIN-MAX ── */
+function computeMinMax(){
+  const raw = document.getElementById('mm_data').value.split(',').map(Number).filter(v=>!isNaN(v));
+  if(!raw.length) return;
+  const mn = Math.min(...raw), mx = Math.max(...raw), rng = mx - mn;
+  let html = `
+    <div class="step-trace"><div class="step-num">STEP 1 — Find Range</div>
+    <div class="step-formula">x_min = ${mn}, x_max = ${mx}<br>
+    Range = x_max − x_min = ${mx} − ${mn} = <span class="step-result">${rng}</span></div></div>
+    <div class="step-trace"><div class="step-num">STEP 2 — Apply Formula: x' = (x − x_min) / Range</div></div>
+    <table class="math-table"><thead><tr><th>xᵢ</th><th>xᵢ − x_min</th><th>(xᵢ − x_min) / Range</th><th>x'</th></tr></thead><tbody>
+    ${raw.map(v=>`<tr><td>${v}</td><td>${(v-mn).toFixed(2)}</td><td class="formula-col">${(v-mn).toFixed(2)} / ${rng} = ${((v-mn)/rng).toFixed(4)}</td><td class="result">${((v-mn)/rng).toFixed(4)}</td></tr>`).join('')}
+    </tbody></table>`;
+  document.getElementById('mm_output').innerHTML = html;
+}
+
+/* ── ROBUST ── */
+function computeRobust(){
+  const raw = document.getElementById('rb_data').value.split(',').map(Number).filter(v=>!isNaN(v));
+  if(!raw.length) return;
+  const sorted=[...raw].sort((a,b)=>a-b);
+  const n=sorted.length;
+  const q1=sorted[Math.floor(n*.25)], q2=sorted[Math.floor(n*.5)], q3=sorted[Math.floor(n*.75)];
+  const iqr=q3-q1;
+  let html = `
+    <div class="step-trace"><div class="step-num">STEP 1 — Compute Quartiles</div>
+    <div class="step-formula">Sorted: [${sorted.join(', ')}]<br>
+    Q1 (25th pct) = ${q1}, Q2/Median = ${q2}, Q3 (75th pct) = ${q3}<br>
+    IQR = Q3 − Q1 = ${q3} − ${q1} = <span class="step-result">${iqr}</span></div></div>
+    <div class="step-trace"><div class="step-num">STEP 2 — Apply Formula: x' = (x − Q2) / IQR</div></div>
+    <table class="math-table"><thead><tr><th>xᵢ</th><th>xᵢ − Q2</th><th>(xᵢ − Q2) / IQR</th><th>x'</th></tr></thead><tbody>
+    ${raw.map(v=>`<tr><td>${v}</td><td>${(v-q2).toFixed(2)}</td><td class="formula-col">${(v-q2).toFixed(2)} / ${iqr} = ${((v-q2)/iqr).toFixed(4)}</td><td class="result">${((v-q2)/iqr).toFixed(4)}</td></tr>`).join('')}
+    </tbody></table>`;
+  document.getElementById('rb_output').innerHTML = html;
+}
+
+/* ── IMPUTATION ── */
+function computeImputation(){
+  const parts = document.getElementById('imp_data').value.split(',').map(s=>s.trim().toLowerCase());
+  const vals = parts.map(s=>s==='nan'?NaN:parseFloat(s));
+  const obs = vals.filter(v=>!isNaN(v));
+  const mu = obs.reduce((a,b)=>a+b,0)/obs.length;
+  const imputed = vals.map(v=>isNaN(v)?mu:v);
+  let html = `
+    <div class="step-trace"><div class="step-num">STEP 1 — Identify Observed Values</div>
+    <div class="step-formula">Observed: [${obs.join(', ')}] (${obs.length} values)<br>
+    Missing: ${vals.filter(v=>isNaN(v)).length} values</div></div>
+    <div class="step-trace"><div class="step-num">STEP 2 — Compute Mean of Observed</div>
+    <div class="step-formula">μ = (${obs.join(' + ')}) / ${obs.length}<br>
+    &nbsp;&nbsp;= ${obs.reduce((a,b)=>a+b,0).toFixed(2)} / ${obs.length}<br>
+    &nbsp;&nbsp;<span class="step-result">= ${mu.toFixed(4)}</span></div></div>
+    <table class="math-table"><thead><tr><th>#</th><th>Original</th><th>Action</th><th>Result</th></tr></thead><tbody>
+    ${vals.map((v,i)=>`<tr><td>${i+1}</td><td>${isNaN(v)?'<span style="color:#ef4444">NaN</span>':v}</td><td>${isNaN(v)?`Replace with μ = ${mu.toFixed(4)}`:'Keep original'}</td><td class="result">${imputed[i].toFixed(4)}</td></tr>`).join('')}
+    </tbody></table>`;
+  document.getElementById('imp_output').innerHTML = html;
+}
+
+/* ── CHARTS ── */
+function updateCharts(data){
+  if(!data||!data.length) return;
+  const n=data.length, mu=data.reduce((a,b)=>a+b,0)/n;
+  const sigma=Math.sqrt(data.reduce((a,v)=>a+(v-mu)**2,0)/n);
+  const mn=Math.min(...data), mx=Math.max(...data);
+  const zscore=data.map(v=>(v-mu)/sigma);
+  const minmax=data.map(v=>(v-mn)/(mx-mn));
+  const sorted=[...data].sort((a,b)=>a-b);
+  const q1=sorted[Math.floor(n*.25)],q2=sorted[Math.floor(n*.5)],q3=sorted[Math.floor(n*.75)];
+  const iqr=q3-q1;
+  const robust=data.map(v=>(v-q2)/iqr);
+
+  const labels=data.map((_,i)=>`x${i+1}`);
+  const chartCfg=(vals,color,label)=>({
+    type:'bar',data:{labels,datasets:[{label,data:vals.map(v=>+v.toFixed(4)),
+      backgroundColor:color+'33',borderColor:color,borderWidth:2,borderRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#94a3b8'}},x:{ticks:{color:'#94a3b8'},grid:{display:false}}}}
+  });
+  ['origChart','zChart','mmChart','rbChart'].forEach(id=>{
+    if(window['ch_'+id]) window['ch_'+id].destroy();
+  });
+  window['ch_origChart']=new Chart('origChart',chartCfg(data,'#10b981','Original'));
+  window['ch_zChart']=new Chart('zChart',chartCfg(zscore,'#6366f1','Z-Score'));
+  window['ch_mmChart']=new Chart('mmChart',chartCfg(minmax,'#22d3ee','Min-Max'));
+  window['ch_rbChart']=new Chart('rbChart',chartCfg(robust,'#f59e0b','Robust'));
+}
+
+// Auto-run on load
+computeZScore();
+computeMinMax();
+computeRobust();
+computeImputation();
+updateCharts([10,20,30,40,50,60,70,80,90,100]);
+</script>
+</body>
+</html>

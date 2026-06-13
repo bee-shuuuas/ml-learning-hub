@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML Learning Hub — Interactive Visualizations</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e1a;--bg2:#111827;--accent:#6366f1;--accent2:#22d3ee;
+  --green:#10b981;--yellow:#f59e0b;--red:#ef4444;--pink:#ec4899;
+  --text:#e2e8f0;--text2:#94a3b8;--card:#1e293b;--border:#334155;
+}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+canvas#neural{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:.35}
+
+/* ── HEADER ── */
+.header{position:relative;z-index:10;text-align:center;padding:80px 20px 60px;
+  background:linear-gradient(180deg,rgba(99,102,241,.15) 0%,transparent 100%)}
+.header-badge{display:inline-block;background:rgba(99,102,241,.2);
+  border:1px solid var(--accent);border-radius:20px;padding:6px 18px;
+  font-size:.8rem;color:var(--accent2);margin-bottom:20px;letter-spacing:1px}
+.header h1{font-size:clamp(2rem,5vw,4rem);font-weight:800;
+  background:linear-gradient(135deg,#fff 0%,var(--accent2) 50%,var(--accent) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;line-height:1.1;margin-bottom:16px}
+.header p{color:var(--text2);font-size:1.1rem;max-width:600px;margin:0 auto 40px}
+.stats-row{display:flex;justify-content:center;gap:40px;flex-wrap:wrap;margin-top:40px}
+.stat-box{text-align:center}
+.stat-num{font-size:2.5rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent2),var(--accent));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-label{font-size:.8rem;color:var(--text2);letter-spacing:1px;margin-top:4px}
+
+/* ── SEARCH ── */
+.search-wrap{position:relative;z-index:10;max-width:500px;margin:0 auto 60px;padding:0 20px}
+.search-wrap input{width:100%;padding:14px 20px 14px 50px;
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  color:var(--text);font-size:1rem;outline:none;transition:.3s}
+.search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+.search-wrap .icon{position:absolute;left:35px;top:50%;transform:translateY(-50%);
+  color:var(--text2);font-size:1.1rem}
+
+/* ── MODULES GRID ── */
+.modules{position:relative;z-index:10;max-width:1200px;margin:0 auto;padding:0 20px 80px}
+.section-title{text-align:center;margin-bottom:40px}
+.section-title h2{font-size:1.8rem;font-weight:700}
+.section-title p{color:var(--text2);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.module-card{background:var(--card);border:1px solid var(--border);
+  border-radius:20px;padding:28px;cursor:pointer;transition:.3s;position:relative;
+  overflow:hidden;text-decoration:none;color:inherit;display:block}
+.module-card::before{content:'';position:absolute;inset:0;opacity:0;
+  background:linear-gradient(135deg,var(--clr1,.5),transparent);transition:.3s;z-index:0}
+.module-card:hover{transform:translateY(-6px);border-color:var(--accent);
+  box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.module-card:hover::before{opacity:.1}
+.module-card .inner{position:relative;z-index:1}
+.module-num{font-size:.75rem;color:var(--text2);font-weight:600;
+  letter-spacing:2px;margin-bottom:12px}
+.module-icon{width:56px;height:56px;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.6rem;margin-bottom:16px}
+.module-card h3{font-size:1.25rem;font-weight:700;margin-bottom:10px}
+.module-card p{color:var(--text2);font-size:.9rem;line-height:1.6;margin-bottom:16px}
+.topics-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.topic-chip{background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:8px;padding:4px 10px;font-size:.75rem;color:var(--text2)}
+.card-footer{display:flex;align-items:center;justify-content:space-between}
+.card-count{font-size:.8rem;color:var(--text2)}
+.explore-btn{background:rgba(99,102,241,.2);border:1px solid var(--accent);
+  color:var(--accent);border-radius:8px;padding:8px 18px;font-size:.85rem;
+  font-weight:600;transition:.3s;cursor:pointer}
+.module-card:hover .explore-btn{background:var(--accent);color:#fff}
+
+/* ── MODULE COLORS ── */
+.m1{--clr1:rgba(16,185,129,.5)} .m1 .module-icon{background:rgba(16,185,129,.15);color:#10b981}
+.m2{--clr1:rgba(99,102,241,.5)} .m2 .module-icon{background:rgba(99,102,241,.15);color:#6366f1}
+.m3{--clr1:rgba(34,211,238,.5)} .m3 .module-icon{background:rgba(34,211,238,.15);color:#22d3ee}
+.m4{--clr1:rgba(245,158,11,.5)} .m4 .module-icon{background:rgba(245,158,11,.15);color:#f59e0b}
+.m5{--clr1:rgba(236,72,153,.5)} .m5 .module-icon{background:rgba(236,72,153,.15);color:#ec4899}
+.m6{--clr1:rgba(239,68,68,.5)}  .m6 .module-icon{background:rgba(239,68,68,.15);color:#ef4444}
+.m7{--clr1:rgba(167,139,250,.5)}.m7 .module-icon{background:rgba(167,139,250,.15);color:#a78bfa}
+
+/* ── QUICK ACCESS ── */
+.quick{position:relative;z-index:10;background:var(--card);border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);padding:40px 20px;margin-bottom:60px}
+.quick-inner{max-width:1200px;margin:0 auto}
+.quick h3{font-size:1.2rem;font-weight:700;margin-bottom:24px;text-align:center}
+.algo-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.algo-link{background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:10px;padding:8px 16px;font-size:.85rem;color:var(--text2);
+  text-decoration:none;transition:.3s;cursor:pointer}
+.algo-link:hover{background:rgba(99,102,241,.15);border-color:var(--accent);color:var(--text)}
+
+/* ── PROGRESS BAR ── */
+.progress-section{position:relative;z-index:10;max-width:800px;margin:0 auto 60px;padding:0 20px}
+.progress-title{text-align:center;font-size:1.1rem;font-weight:600;margin-bottom:20px}
+.prog-item{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+.prog-label{min-width:180px;font-size:.85rem;color:var(--text2)}
+.prog-bar{flex:1;height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;animation:fillBar 2s ease forwards}
+@keyframes fillBar{from{width:0}to{width:var(--w)}}
+
+/* ── FOOTER ── */
+footer{position:relative;z-index:10;text-align:center;padding:40px 20px;
+  border-top:1px solid var(--border);color:var(--text2);font-size:.85rem}
+
+/* ── ANIMATION ── */
+.fade-up{opacity:0;transform:translateY(30px);transition:.6s}
+.fade-up.visible{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<canvas id="neural"></canvas>
+
+<div class="header">
+  <div class="header-badge">INTERACTIVE ML CURRICULUM</div>
+  <h1>Machine Learning<br>Learning Hub</h1>
+  <p>Complete curriculum with interactive visualizations, animated math steps, and step-by-step derivations for every algorithm.</p>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-num" data-target="7">0</div><div class="stat-label">MODULES</div></div>
+    <div class="stat-box"><div class="stat-num" data-target="19">0</div><div class="stat-label">ALGORITHMS</div></div>
+    <div class="stat-box"><div class="stat-num" data-target="38">0</div><div class="stat-label">CODE FILES</div></div>
+    <div class="stat-box"><div class="stat-num" data-target="200">0</div><div class="stat-label">MATH STEPS</div></div>
+  </div>
+</div>
+
+<div class="search-wrap">
+  <span class="icon">🔍</span>
+  <input type="text" id="search" placeholder="Search algorithms, topics, formulas..." oninput="filterCards(this.value)">
+</div>
+
+<!-- QUICK ACCESS -->
+<div class="quick">
+  <div class="quick-inner">
+    <h3>Quick Access — All Algorithms</h3>
+    <div class="algo-grid" id="algoGrid"></div>
+  </div>
+</div>
+
+<!-- PROGRESS BARS -->
+<div class="progress-section fade-up">
+  <div class="progress-title">📊 Curriculum Coverage</div>
+  <div class="prog-item"><div class="prog-label">ML Pipeline</div><div class="prog-bar"><div class="prog-fill" style="--w:100%;background:linear-gradient(90deg,#10b981,#34d399)"></div></div></div>
+  <div class="prog-item"><div class="prog-label">Supervised Learning</div><div class="prog-bar"><div class="prog-fill" style="--w:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6)"></div></div></div>
+  <div class="prog-item"><div class="prog-label">Unsupervised Learning</div><div class="prog-bar"><div class="prog-fill" style="--w:100%;background:linear-gradient(90deg,#22d3ee,#06b6d4)"></div></div></div>
+  <div class="prog-item"><div class="prog-label">Reinforcement Learning</div><div class="prog-bar"><div class="prog-fill" style="--w:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div></div></div>
+  <div class="prog-item"><div class="prog-label">Semi-Supervised</div><div class="prog-bar"><div class="prog-fill" style="--w:100%;background:linear-gradient(90deg,#ec4899,#f472b6)"></div></div></div>
+  <div class="prog-item"><div class="prog-label">Forecasting</div><div class="prog-bar"><div class="prog-fill" style="--w:100%;background:linear-gradient(90deg,#ef4444,#f87171)"></div></div></div>
+  <div class="prog-item"><div class="prog-label">Deployment</div><div class="prog-bar"><div class="prog-fill" style="--w:100%;background:linear-gradient(90deg,#a78bfa,#c4b5fd)"></div></div></div>
+</div>
+
+<!-- MODULE CARDS -->
+<div class="modules">
+  <div class="section-title fade-up">
+    <h2>All 7 Modules</h2>
+    <p>Click any module to explore interactive visualizations, animated math, and step-by-step derivations</p>
+  </div>
+  <div class="grid" id="moduleGrid">
+
+    <a class="module-card m1 fade-up" href="Module_1_ML_Pipeline/index.html" data-topics="preprocessing eda evaluation pipeline">
+      <div class="inner">
+        <div class="module-num">MODULE 01</div>
+        <div class="module-icon">⚙️</div>
+        <h3>ML Pipeline</h3>
+        <p>Master the end-to-end ML workflow: data preprocessing, exploratory analysis, and rigorous model evaluation.</p>
+        <div class="topics-list">
+          <span class="topic-chip">Data Preprocessing</span>
+          <span class="topic-chip">EDA</span>
+          <span class="topic-chip">Model Evaluation</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-count">3 Topics • 6 Files</span>
+          <span class="explore-btn">Explore →</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="module-card m2 fade-up" href="Module_2_Supervised_Learning/index.html" data-topics="linear regression logistic decision tree svm knn naive bayes random forest ensemble">
+      <div class="inner">
+        <div class="module-num">MODULE 02</div>
+        <div class="module-icon">🎯</div>
+        <h3>Supervised Learning</h3>
+        <p>8 core algorithms from linear models to ensemble methods. Every gradient, every split criterion, every kernel computed.</p>
+        <div class="topics-list">
+          <span class="topic-chip">Linear Regression</span>
+          <span class="topic-chip">Logistic Regression</span>
+          <span class="topic-chip">Decision Trees</span>
+          <span class="topic-chip">SVM</span>
+          <span class="topic-chip">KNN</span>
+          <span class="topic-chip">Naive Bayes</span>
+          <span class="topic-chip">Random Forest</span>
+          <span class="topic-chip">Ensemble</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-count">8 Topics • 16 Files</span>
+          <span class="explore-btn">Explore →</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="module-card m3 fade-up" href="Module_3_Unsupervised_Learning/index.html" data-topics="clustering kmeans dbscan pca tsne dimensionality reduction association rules apriori">
+      <div class="inner">
+        <div class="module-num">MODULE 03</div>
+        <div class="module-icon">🔍</div>
+        <h3>Unsupervised Learning</h3>
+        <p>Discover hidden structure in unlabeled data. K-Means centroid updates, PCA eigenvectors, and Apriori passes all shown.</p>
+        <div class="topics-list">
+          <span class="topic-chip">K-Means</span>
+          <span class="topic-chip">DBSCAN</span>
+          <span class="topic-chip">PCA</span>
+          <span class="topic-chip">t-SNE</span>
+          <span class="topic-chip">Apriori</span>
+          <span class="topic-chip">FP-Growth</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-count">3 Topics • 6 Files</span>
+          <span class="explore-btn">Explore →</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="module-card m4 fade-up" href="Module_4_Reinforcement_Learning/index.html" data-topics="reinforcement learning q-learning sarsa bellman mdp value iteration policy">
+      <div class="inner">
+        <div class="module-num">MODULE 04</div>
+        <div class="module-icon">🤖</div>
+        <h3>Reinforcement Learning</h3>
+        <p>Agents learning through interaction. Bellman equations, Q-table updates, value iteration sweeps all traced numerically.</p>
+        <div class="topics-list">
+          <span class="topic-chip">MDP</span>
+          <span class="topic-chip">Bellman Equations</span>
+          <span class="topic-chip">Q-Learning</span>
+          <span class="topic-chip">SARSA</span>
+          <span class="topic-chip">Monte Carlo</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-count">2 Topics • 4 Files</span>
+          <span class="explore-btn">Explore →</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="module-card m5 fade-up" href="Module_5_Semi_Supervised_Learning/index.html" data-topics="semi supervised label propagation self training graph">
+      <div class="inner">
+        <div class="module-num">MODULE 05</div>
+        <div class="module-icon">🌐</div>
+        <h3>Semi-Supervised Learning</h3>
+        <p>Leverage unlabeled data. Graph construction, RBF weights, label propagation matrix iterations all computed step-by-step.</p>
+        <div class="topics-list">
+          <span class="topic-chip">Label Propagation</span>
+          <span class="topic-chip">Label Spreading</span>
+          <span class="topic-chip">Self-Training</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-count">1 Topic • 2 Files</span>
+          <span class="explore-btn">Explore →</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="module-card m6 fade-up" href="Module_6_Forecasting_Models/index.html" data-topics="arima sarima holt winters time series forecasting acf pacf">
+      <div class="inner">
+        <div class="module-num">MODULE 06</div>
+        <div class="module-icon">📈</div>
+        <h3>Forecasting Models</h3>
+        <p>Time series analysis from stationarity tests to SARIMA. Every ACF lag, every Holt-Winters iteration traced numerically.</p>
+        <div class="topics-list">
+          <span class="topic-chip">ARIMA</span>
+          <span class="topic-chip">SARIMA</span>
+          <span class="topic-chip">Holt-Winters</span>
+          <span class="topic-chip">ACF/PACF</span>
+          <span class="topic-chip">Exponential Smoothing</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-count">1 Topic • 2 Files</span>
+          <span class="explore-btn">Explore →</span>
+        </div>
+      </div>
+    </a>
+
+    <a class="module-card m7 fade-up" href="Module_7_Deployment/index.html" data-topics="flask fastapi streamlit docker mlops deployment api rest">
+      <div class="inner">
+        <div class="module-num">MODULE 07</div>
+        <div class="module-icon">🚀</div>
+        <h3>Deployment</h3>
+        <p>Take models to production. Flask & FastAPI APIs, Docker, A/B testing math, latency optimization, data drift detection.</p>
+        <div class="topics-list">
+          <span class="topic-chip">Flask API</span>
+          <span class="topic-chip">FastAPI</span>
+          <span class="topic-chip">Docker</span>
+          <span class="topic-chip">MLOps</span>
+          <span class="topic-chip">A/B Testing</span>
+          <span class="topic-chip">Drift Detection</span>
+        </div>
+        <div class="card-footer">
+          <span class="card-count">1 Topic • 2 Files</span>
+          <span class="explore-btn">Explore →</span>
+        </div>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+<footer>
+  <p>ML Learning Hub • 7 Modules • 19 Algorithms • 38 Python Files • Interactive Visualizations</p>
+  <p style="margin-top:8px">Built for deep learning of machine learning — every formula, every iteration, every parameter.</p>
+</footer>
+
+<script>
+/* ══════════════════ NEURAL NETWORK ANIMATION ══════════════════ */
+const canvas = document.getElementById('neural');
+const ctx = canvas.getContext('2d');
+let nodes = [];
+const N_NODES = 80;
+
+function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
+
+for(let i=0;i<N_NODES;i++) nodes.push({
+  x:Math.random()*canvas.width, y:Math.random()*canvas.height,
+  vx:(Math.random()-.5)*.5,   vy:(Math.random()-.5)*.5,
+  r:Math.random()*2+1
+});
+
+function drawNeural(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  nodes.forEach(n=>{
+    n.x+=n.vx; n.y+=n.vy;
+    if(n.x<0||n.x>canvas.width) n.vx*=-1;
+    if(n.y<0||n.y>canvas.height) n.vy*=-1;
+    ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+    ctx.fillStyle='rgba(99,102,241,.6)';ctx.fill();
+  });
+  for(let i=0;i<nodes.length;i++){
+    for(let j=i+1;j<nodes.length;j++){
+      const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<120){
+        ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);
+        ctx.strokeStyle=`rgba(99,102,241,${(1-d/120)*.4})`;ctx.lineWidth=.5;ctx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(drawNeural);
+}
+drawNeural();
+
+/* ══════════════════ COUNTER ANIMATION ══════════════════ */
+document.querySelectorAll('[data-target]').forEach(el=>{
+  const target=+el.dataset.target, dur=2000;
+  let start=null;
+  const step=ts=>{
+    if(!start) start=ts;
+    const prog=Math.min((ts-start)/dur,1);
+    el.textContent=Math.floor(prog*target)+(prog===1?'+':'');
+    if(prog<1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+});
+
+/* ══════════════════ SCROLL FADE IN ══════════════════ */
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting) e.target.classList.add('visible')});
+},{threshold:.1});
+document.querySelectorAll('.fade-up').forEach(el=>obs.observe(el));
+
+/* ══════════════════ ALGO QUICK LINKS ══════════════════ */
+const algos = [
+  ['Linear Regression','Module_2_Supervised_Learning/01_Linear_Regression/visualization.html'],
+  ['Logistic Regression','Module_2_Supervised_Learning/02_Logistic_Regression/visualization.html'],
+  ['Decision Trees','Module_2_Supervised_Learning/03_Decision_Trees/visualization.html'],
+  ['SVM','Module_2_Supervised_Learning/04_Support_Vector_Machines/visualization.html'],
+  ['KNN','Module_2_Supervised_Learning/05_k_Nearest_Neighbors/visualization.html'],
+  ['Naive Bayes','Module_2_Supervised_Learning/06_Naive_Bayes/visualization.html'],
+  ['Random Forest','Module_2_Supervised_Learning/07_Random_Forest/visualization.html'],
+  ['Ensemble Learning','Module_2_Supervised_Learning/08_Ensemble_Learning/visualization.html'],
+  ['K-Means / DBSCAN','Module_3_Unsupervised_Learning/01_Clustering/visualization.html'],
+  ['PCA','Module_3_Unsupervised_Learning/02_Dimensionality_Reduction/visualization.html'],
+  ['Apriori','Module_3_Unsupervised_Learning/03_Association_Rules/visualization.html'],
+  ['Value Iteration','Module_4_Reinforcement_Learning/01_Model_Based_Methods/visualization.html'],
+  ['Q-Learning / SARSA','Module_4_Reinforcement_Learning/02_Model_Free_Methods/visualization.html'],
+  ['Label Propagation','Module_5_Semi_Supervised_Learning/visualization.html'],
+  ['ARIMA / Holt-Winters','Module_6_Forecasting_Models/visualization.html'],
+  ['A/B Testing & Drift','Module_7_Deployment/visualization.html'],
+  ['Data Preprocessing','Module_1_ML_Pipeline/01_Data_Preprocessing/visualization.html'],
+  ['EDA','Module_1_ML_Pipeline/02_Exploratory_Data_Analysis/visualization.html'],
+  ['Model Evaluation','Module_1_ML_Pipeline/03_Model_Evaluation/visualization.html'],
+];
+const grid=document.getElementById('algoGrid');
+algos.forEach(([name,href])=>{
+  const a=document.createElement('a');a.className='algo-link';
+  a.textContent=name;a.href=href;grid.appendChild(a);
+});
+
+/* ══════════════════ SEARCH ══════════════════ */
+function filterCards(q){
+  const cards=document.querySelectorAll('.module-card');
+  cards.forEach(c=>{
+    const t=(c.dataset.topics||'')+c.textContent.toLowerCase();
+    c.style.display=t.includes(q.toLowerCase())||!q?'block':'none';
+  });
+  const links=document.querySelectorAll('.algo-link');
+  links.forEach(l=>{
+    l.style.display=l.textContent.toLowerCase().includes(q.toLowerCase())||!q?'':'none';
+  });
+}
+</script>
+</body>
+</html>

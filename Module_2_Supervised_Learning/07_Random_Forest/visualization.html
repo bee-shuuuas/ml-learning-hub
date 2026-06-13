@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Random Forest — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#34d399;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(52,211,153,.12),rgba(16,185,129,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(52,211,153,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:600px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:flex-end}
+.ctrl{flex:1;min-width:150px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.btn{background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#22d3ee;font-weight:700}.hl3{color:#f59e0b;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.math-table th{background:rgba(52,211,153,.1);color:var(--accent);padding:9px 12px;border-bottom:2px solid var(--border);text-align:left;font-size:.78rem}
+.math-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);font-family:'Courier New',monospace}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.step-formula{font-family:'Courier New',monospace;font-size:.82rem;line-height:1.9;color:var(--text2)}
+.step-result{color:#34d399;font-weight:700}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:240px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 2 › Random Forest</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 02 — TOPIC 07</div>
+  <h1>🌲🌲🌲 Random Forest</h1>
+  <p>Bootstrap sampling probabilities, OOB sample proof ((1−1/n)ⁿ→1/e), random feature selection, majority voting — every step shown numerically.</p>
+</div>
+
+<div class="container">
+
+  <!-- BOOTSTRAP SAMPLING -->
+  <div class="section">
+    <div class="section-title">🎲 Bootstrap Sampling — Mathematical Proof</div>
+    <div class="formula-box">
+      Bootstrap: Sample n observations <span class="hl">WITH replacement</span> from n training samples<br>
+      P(sample i is NOT chosen) = (1 − 1/n)<br>
+      P(sample i is OOB after n draws) = <span class="hl2">(1 − 1/n)ⁿ → 1/e ≈ 0.368</span> as n→∞<br>
+      So ~<span class="hl3">36.8% of samples are out-of-bag (OOB)</span> per tree → free validation set!
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>n (dataset size)</label>
+        <input type="range" id="nSize" min="5" max="200" step="1" value="10" oninput="calcBootstrap()">
+        <div class="val" id="nSizeVal">10</div></div>
+      <div class="ctrl"><label>Number of bootstrap samples to show</label>
+        <input type="range" id="nBoots" min="1" max="5" step="1" value="3" oninput="calcBootstrap()">
+        <div class="val" id="nBootsVal">3</div></div>
+    </div>
+    <div id="bootstrapOutput"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>OOB Probability vs n</h4><canvas id="oobChart"></canvas></div>
+      <div class="chart-box"><h4>Bootstrap inclusion rate (simulated)</h4><canvas id="bootChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- RANDOM FEATURE SELECTION -->
+  <div class="section">
+    <div class="section-title">🎯 Random Feature Subsets per Split</div>
+    <div class="formula-box">
+      At each split, select <span class="hl">√p features randomly</span> (classification) or <span class="hl2">p/3 features</span> (regression)<br>
+      Why? Reduces correlation between trees → better ensemble diversity<br>
+      Without randomness: all trees would split on the same dominant feature
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Total features p</label>
+        <input type="range" id="pFeat" min="2" max="20" step="1" value="10" oninput="showFeatureSubsets()">
+        <div class="val" id="pFeatVal">10</div></div>
+      <div class="ctrl"><label>Number of trees to show</label>
+        <input type="range" id="nTrees" min="1" max="8" step="1" value="5" oninput="showFeatureSubsets()">
+        <div class="val" id="nTreesVal">5</div></div>
+    </div>
+    <div id="featureOutput"></div>
+  </div>
+
+  <!-- MAJORITY VOTING -->
+  <div class="section">
+    <div class="section-title">🗳️ Majority Voting — Step by Step</div>
+    <div class="formula-box">
+      Classification: <span class="hl">H(x) = argmax_c Σᵢ 𝟙[hᵢ(x) = c]</span>  (mode of predictions)<br>
+      Regression: <span class="hl2">H(x) = (1/T) Σᵢ hᵢ(x)</span>  (mean of predictions)<br>
+      Bias-Variance tradeoff: more trees → lower variance, roughly same bias
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Tree predictions (comma-sep, 0 or 1)</label>
+        <input type="text" id="treePreds" value="1,1,0,1,0,1,1,0,1,1" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none;width:100%"></div>
+      <div class="ctrl" style="max-width:130px"><button class="btn" onclick="calcVoting()">Compute ▶</button></div>
+    </div>
+    <div id="votingOutput"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Tree Predictions Distribution</h4><canvas id="voteChart"></canvas></div>
+      <div class="chart-box"><h4>Feature Importance (simulated)</h4><canvas id="importChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function calcBootstrap(){
+  const n=parseInt(document.getElementById('nSize').value);
+  const nb=parseInt(document.getElementById('nBoots').value);
+  document.getElementById('nSizeVal').textContent=n;
+  document.getElementById('nBootsVal').textContent=nb;
+
+  const pOOB=Math.pow(1-1/n,n);
+  const limit=1/Math.E;
+
+  let html=`<div class="step-trace"><div class="step-num">OOB PROBABILITY DERIVATION</div>
+  <div class="step-formula">P(sample i NOT chosen in 1 draw) = 1 − 1/n = 1 − 1/${n} = ${(1-1/n).toFixed(6)}<br>
+  P(NOT chosen in any of n=${n} draws) = (1−1/${n})^${n} = ${(1-1/n).toFixed(6)}^${n} <span class="step-result">= ${pOOB.toFixed(6)}</span><br>
+  As n→∞: limit = 1/e = ${limit.toFixed(6)}<br>
+  Approximation error = |${pOOB.toFixed(6)} − ${limit.toFixed(6)}| = ${Math.abs(pOOB-limit).toFixed(6)}</div></div>`;
+
+  // Simulated bootstrap samples
+  const rng=(seed)=>{let s=seed;return()=>{s=(s*1664525+1013904223)&0xffffffff;return(s>>>0)/0xffffffff}};
+  for(let b=0;b<nb;b++){
+    const rand=rng(b*42+17);
+    const sample=Array.from({length:n},()=>Math.floor(rand()*n));
+    const oob=[...Array(n).keys()].filter(i=>!sample.includes(i));
+    const included=[...new Set(sample)].sort((a,b)=>a-b);
+    html+=`<div class="step-trace"><div class="step-num">BOOTSTRAP SAMPLE ${b+1}</div>
+    <div class="step-formula">Drawn indices (with replacement): [${sample.join(', ')}]<br>
+    Unique included: [${included.join(', ')}] (${included.length}/${n} = ${(included.length/n*100).toFixed(1)}%)<br>
+    OOB indices: [${oob.join(', ')}] (${oob.length}/${n} = ${(oob.length/n*100).toFixed(1)}%)</div></div>`;
+  }
+  document.getElementById('bootstrapOutput').innerHTML=html;
+
+  // OOB curve
+  const ns=Array.from({length:50},(_,i)=>i+2);
+  const oobVals=ns.map(n=>Math.pow(1-1/n,n));
+  if(window.oobC) window.oobC.destroy();
+  window.oobC=new Chart('oobChart',{type:'line',data:{datasets:[
+    {label:'OOB Prob',data:ns.map((n,i)=>({x:n,y:oobVals[i]})),borderColor:'#34d399',borderWidth:2,pointRadius:0,tension:.3},
+    {label:'1/e limit',data:[{x:2,y:1/Math.E},{x:51,y:1/Math.E}],borderColor:'rgba(255,255,255,.3)',borderDash:[5,5],pointRadius:0,borderWidth:1}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{type:'linear',title:{display:true,text:'n',color:'#94a3b8'},ticks:{color:'#94a3b8'}},y:{min:.2,max:.7,ticks:{color:'#94a3b8'}}}}});
+
+  // Boot inclusion
+  const rand2=rng(99);
+  const bootSample=Array.from({length:n},()=>Math.floor(rand2()*n));
+  const counts=Array(n).fill(0);
+  bootSample.forEach(i=>counts[i]++);
+  if(window.bootC) window.bootC.destroy();
+  window.bootC=new Chart('bootChart',{type:'bar',data:{labels:[...Array(n).keys()].map(i=>`s${i}`),datasets:[{data:counts,backgroundColor:counts.map(c=>c?'rgba(52,211,153,.5)':'rgba(239,68,68,.4)'),borderColor:counts.map(c=>c?'#34d399':'#ef4444'),borderWidth:2,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9}}},y:{ticks:{color:'#94a3b8'},title:{display:true,text:'Times sampled',color:'#94a3b8'}}}}});
+}
+
+function showFeatureSubsets(){
+  const p=parseInt(document.getElementById('pFeat').value);
+  const nt=parseInt(document.getElementById('nTrees').value);
+  document.getElementById('pFeatVal').textContent=p;
+  document.getElementById('nTreesVal').textContent=nt;
+  const m=Math.round(Math.sqrt(p));
+  const rng=(seed)=>{let s=seed;return()=>{s=(s*1664525+1013904223)&0xffffffff;return(s>>>0)/0xffffffff}};
+  let html=`<div class="step-trace"><div class="step-num">FEATURE SUBSET SIZE</div>
+  <div class="step-formula">Total features p = ${p}<br>
+  Subset size m = √p = √${p} ≈ ${Math.sqrt(p).toFixed(2)} → <span class="step-result">m = ${m}</span> (rounded)<br>
+  Each tree node randomly draws ${m} of ${p} features and finds best split among those</div></div>
+  <table class="math-table"><thead><tr><th>Tree</th><th>Random Feature Subset (m=${m})</th><th>Features NOT used</th></tr></thead><tbody>`;
+
+  for(let t=0;t<nt;t++){
+    const rand=rng(t*17+31);
+    const all=[...Array(p).keys()].map(i=>`f${i+1}`);
+    const shuffled=[...all].sort(()=>rand()-.5);
+    const chosen=shuffled.slice(0,m);
+    const rest=shuffled.slice(m);
+    html+=`<tr><td>Tree ${t+1}</td><td class="result">[${chosen.join(', ')}]</td><td style="color:#94a3b8">[${rest.join(', ')}]</td></tr>`;
+  }
+  html+='</tbody></table>';
+  document.getElementById('featureOutput').innerHTML=html;
+}
+
+function calcVoting(){
+  const preds=document.getElementById('treePreds').value.split(',').map(Number).filter(v=>!isNaN(v)&&(v===0||v===1));
+  if(!preds.length) return;
+  const n=preds.length;
+  const votes1=preds.filter(v=>v===1).length;
+  const votes0=n-votes1;
+  const pred=votes1>votes0?1:0;
+  const prob=votes1/n;
+
+  document.getElementById('votingOutput').innerHTML=`
+    <div class="step-trace"><div class="step-num">MAJORITY VOTE COMPUTATION</div>
+    <div class="step-formula">Tree predictions: [${preds.join(', ')}]<br>
+    Votes for class 1: ${preds.filter(v=>v===1).join(', ')} → count = ${votes1}<br>
+    Votes for class 0: ${preds.filter(v=>v===0).join(', ')} → count = ${votes0}<br>
+    P(class 1) = ${votes1}/${n} = ${prob.toFixed(4)}<br>
+    P(class 0) = ${votes0}/${n} = ${(1-prob).toFixed(4)}<br>
+    <span class="step-result">Final prediction: Class ${pred} (${pred===1?votes1:votes0}/${n} = ${(Math.max(votes1,votes0)/n*100).toFixed(1)}% majority)</span></div></div>`;
+
+  if(window.voteC) window.voteC.destroy();
+  window.voteC=new Chart('voteChart',{type:'bar',data:{labels:['Class 0','Class 1'],datasets:[{data:[votes0,votes1],backgroundColor:['rgba(239,68,68,.5)','rgba(52,211,153,.5)'],borderColor:['#ef4444','#34d399'],borderWidth:2,borderRadius:8}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+
+  // Feature importance (simulated)
+  if(window.importC) window.importC.destroy();
+  const feats=['Age','Income','Score','Tenure','Usage'];
+  const importance=[.31,.24,.19,.15,.11];
+  window.importC=new Chart('importChart',{type:'bar',data:{labels:feats,datasets:[{label:'Importance',data:importance,backgroundColor:importance.map((_,i)=>i===0?'rgba(52,211,153,.7)':'rgba(52,211,153,.3)'),borderColor:'#34d399',borderWidth:2,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},indexAxis:'y',scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+}
+
+calcBootstrap();
+showFeatureSubsets();
+calcVoting();
+</script>
+</body>
+</html>

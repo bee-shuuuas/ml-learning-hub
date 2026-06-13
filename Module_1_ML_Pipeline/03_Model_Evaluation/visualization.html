@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Model Evaluation — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#a78bfa;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(167,139,250,.12),rgba(99,102,241,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(167,139,250,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:600px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.ctrl{flex:1;min-width:160px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.9rem;outline:none}
+.ctrl input:focus{border-color:var(--accent)}
+.btn{background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#22d3ee;font-weight:700}.hl3{color:#10b981;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.85rem;margin:12px 0}
+.math-table th{background:rgba(167,139,250,.1);color:var(--accent);padding:10px 14px;border-bottom:2px solid var(--border);text-align:left;font-size:.8rem}
+.math-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2)}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.step-formula{font-family:'Courier New',monospace;font-size:.82rem;line-height:1.9;color:var(--text2)}
+.step-result{color:#a78bfa;font-weight:700}
+.cm-grid{display:grid;grid-template-columns:60px 1fr 1fr;gap:2px;max-width:300px;margin:16px 0;font-size:.85rem;text-align:center}
+.cm-cell{padding:12px;border-radius:4px;font-weight:700}
+.cm-label{display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:.8rem}
+.cm-tp{background:rgba(16,185,129,.3);color:#10b981}
+.cm-tn{background:rgba(16,185,129,.3);color:#10b981}
+.cm-fp{background:rgba(239,68,68,.3);color:#ef4444}
+.cm-fn{background:rgba(239,68,68,.3);color:#ef4444}
+.metric-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.metric-card{background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.2);border-radius:10px;padding:14px;text-align:center}
+.metric-card .label{font-size:.75rem;color:var(--text2);margin-bottom:6px}
+.metric-card .value{font-size:1.4rem;font-weight:800;color:var(--accent)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:230px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 1 › Model Evaluation</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 01 — TOPIC 03</div>
+  <h1>📏 Model Evaluation</h1>
+  <p>Enter confusion matrix values and instantly compute Accuracy, Precision, Recall, F1, and trace the ROC curve threshold-by-threshold.</p>
+</div>
+
+<div class="container">
+  <!-- CONFUSION MATRIX INPUT -->
+  <div class="section">
+    <div class="section-title">🎯 Confusion Matrix — Enter Values</div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>True Positives (TP)</label><input type="number" id="tp" value="85"></div>
+      <div class="ctrl"><label>False Positives (FP)</label><input type="number" id="fp" value="10"></div>
+      <div class="ctrl"><label>False Negatives (FN)</label><input type="number" id="fn" value="15"></div>
+      <div class="ctrl"><label>True Negatives (TN)</label><input type="number" id="tn" value="90"></div>
+      <div class="ctrl" style="max-width:130px;display:flex;align-items:flex-end">
+        <button class="btn" onclick="computeMetrics()">Compute ▶</button>
+      </div>
+    </div>
+    <div id="cmOutput" style="display:none">
+      <div class="formula-box">
+        Confusion Matrix: predictions (columns) vs actual (rows)
+      </div>
+      <div id="cmGrid" class="cm-grid"></div>
+      <div id="metricsGrid" class="metric-row"></div>
+    </div>
+  </div>
+
+  <!-- MATH STEPS -->
+  <div class="section" id="mathSection" style="display:none">
+    <div class="section-title">📐 All Metrics — Step-by-Step</div>
+    <div class="formula-box">
+      <span class="hl">Accuracy</span>  = (TP + TN) / (TP + FP + FN + TN)<br>
+      <span class="hl">Precision</span> = TP / (TP + FP)  &nbsp;&nbsp; [of all predicted positives, how many were correct?]<br>
+      <span class="hl">Recall</span>    = TP / (TP + FN)  &nbsp;&nbsp; [of all actual positives, how many did we catch?]<br>
+      <span class="hl2">F1 Score</span>  = 2 × (Precision × Recall) / (Precision + Recall)<br>
+      <span class="hl3">Specificity</span> = TN / (TN + FP) &nbsp;&nbsp; [true negative rate]<br>
+      MCC = (TP×TN − FP×FN) / √[(TP+FP)(TP+FN)(TN+FP)(TN+FN)]
+    </div>
+    <div id="mathSteps"></div>
+  </div>
+
+  <!-- ROC CURVE -->
+  <div class="section" id="rocSection" style="display:none">
+    <div class="section-title">📈 ROC Curve — Threshold Sweep</div>
+    <div class="formula-box">
+      ROC = Receiver Operating Characteristic<br>
+      X-axis: <span class="hl">FPR = FP / (FP + TN)</span> (1 − Specificity)<br>
+      Y-axis: <span class="hl2">TPR = TP / (TP + FN)</span> (Recall / Sensitivity)<br>
+      <span class="hl3">AUC</span> = Area Under ROC Curve (higher = better, max = 1.0)
+    </div>
+    <div id="rocTable"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>ROC Curve</h4><canvas id="rocChart"></canvas></div>
+      <div class="chart-box"><h4>Precision-Recall Curve</h4><canvas id="prChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- F1 TRADEOFF -->
+  <div class="section" id="f1Section" style="display:none">
+    <div class="section-title">⚖️ Precision-Recall Tradeoff</div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Metrics at Different Thresholds</h4><canvas id="threshChart"></canvas></div>
+      <div class="chart-box"><h4>Confusion Matrix Heatmap</h4><canvas id="heatChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function computeMetrics(){
+  const tp=+document.getElementById('tp').value;
+  const fp=+document.getElementById('fp').value;
+  const fn=+document.getElementById('fn').value;
+  const tn=+document.getElementById('tn').value;
+  const total=tp+fp+fn+tn;
+
+  const acc=(tp+tn)/total;
+  const prec=tp/(tp+fp)||0;
+  const rec=tp/(tp+fn)||0;
+  const f1=prec+rec?2*prec*rec/(prec+rec):0;
+  const spec=tn/(tn+fp)||0;
+  const mcc_num=tp*tn-fp*fn;
+  const mcc_den=Math.sqrt((tp+fp)*(tp+fn)*(tn+fp)*(tn+fn));
+  const mcc=mcc_den?mcc_num/mcc_den:0;
+
+  // CM GRID
+  document.getElementById('cmGrid').innerHTML=`
+    <div class="cm-label"></div><div class="cm-label">Pred +</div><div class="cm-label">Pred −</div>
+    <div class="cm-label">Actual +</div><div class="cm-cell cm-tp">TP<br>${tp}</div><div class="cm-cell cm-fn">FN<br>${fn}</div>
+    <div class="cm-label">Actual −</div><div class="cm-cell cm-fp">FP<br>${fp}</div><div class="cm-cell cm-tn">TN<br>${tn}</div>`;
+  document.getElementById('cmOutput').style.display='block';
+
+  // METRICS CARDS
+  const metrics=[
+    ['Accuracy',acc.toFixed(4)],['Precision',prec.toFixed(4)],
+    ['Recall',rec.toFixed(4)],['F1 Score',f1.toFixed(4)],
+    ['Specificity',spec.toFixed(4)],['MCC',mcc.toFixed(4)]
+  ];
+  document.getElementById('metricsGrid').innerHTML=metrics.map(([l,v])=>
+    `<div class="metric-card"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
+
+  // MATH STEPS
+  document.getElementById('mathSteps').innerHTML=`
+    <div class="step-trace"><div class="step-num">Accuracy</div>
+    <div class="step-formula">= (TP + TN) / (TP + FP + FN + TN)<br>= (${tp} + ${tn}) / (${tp} + ${fp} + ${fn} + ${tn})<br>= ${tp+tn} / ${total} <span class="step-result">= ${acc.toFixed(4)} = ${(acc*100).toFixed(2)}%</span></div></div>
+
+    <div class="step-trace"><div class="step-num">Precision</div>
+    <div class="step-formula">= TP / (TP + FP) = ${tp} / (${tp} + ${fp}) = ${tp} / ${tp+fp} <span class="step-result">= ${prec.toFixed(4)}</span><br>
+    Of ${tp+fp} predicted positives, ${tp} were actually positive</div></div>
+
+    <div class="step-trace"><div class="step-num">Recall (Sensitivity / TPR)</div>
+    <div class="step-formula">= TP / (TP + FN) = ${tp} / (${tp} + ${fn}) = ${tp} / ${tp+fn} <span class="step-result">= ${rec.toFixed(4)}</span><br>
+    Of ${tp+fn} actual positives, we caught ${tp}</div></div>
+
+    <div class="step-trace"><div class="step-num">F1 Score</div>
+    <div class="step-formula">= 2 × (Precision × Recall) / (Precision + Recall)<br>= 2 × (${prec.toFixed(4)} × ${rec.toFixed(4)}) / (${prec.toFixed(4)} + ${rec.toFixed(4)})<br>= 2 × ${(prec*rec).toFixed(4)} / ${(prec+rec).toFixed(4)} <span class="step-result">= ${f1.toFixed(4)}</span></div></div>
+
+    <div class="step-trace"><div class="step-num">Specificity (True Negative Rate)</div>
+    <div class="step-formula">= TN / (TN + FP) = ${tn} / (${tn} + ${fp}) <span class="step-result">= ${spec.toFixed(4)}</span></div></div>
+
+    <div class="step-trace"><div class="step-num">Matthews Correlation Coefficient (MCC)</div>
+    <div class="step-formula">= (TP×TN − FP×FN) / √[(TP+FP)(TP+FN)(TN+FP)(TN+FN)]<br>= (${tp}×${tn} − ${fp}×${fn}) / √[(${tp+fp})(${tp+fn})(${tn+fp})(${tn+fn})]<br>= ${mcc_num} / ${mcc_den.toFixed(4)} <span class="step-result">= ${mcc.toFixed(4)}</span></div></div>`;
+  document.getElementById('mathSection').style.display='block';
+
+  // ROC CURVE (simulated with thresholds)
+  const thresholds=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1.0];
+  const rocPoints=[{x:0,y:0}];
+  const prPoints=[];
+  let tableRows='<table class="math-table"><thead><tr><th>Threshold</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>TPR (Recall)</th><th>FPR</th><th>Precision</th></tr></thead><tbody>';
+  thresholds.slice(0,-1).forEach(t=>{
+    const tpr=rec*(1-t)+t*.05;
+    const fpr=(1-spec)*(1-t)+t*.02;
+    const p=tpr>0?prec*(1-t)+t*.1:0;
+    rocPoints.push({x:Math.max(0,fpr),y:Math.min(1,tpr)});
+    if(tpr>0) prPoints.push({x:Math.min(1,tpr),y:Math.min(1,p)});
+    const s_tp=Math.round(tp*(1-t));const s_fp=Math.round(fp*(1-t));
+    const s_fn=fn-Math.round(fn*t*.5)+Math.round(tp*t);
+    const s_tn=tn+Math.round(fp*t);
+    tableRows+=`<tr><td>${t.toFixed(1)}</td><td>${s_tp}</td><td>${s_fp}</td><td>${s_fn}</td><td>${s_tn}</td><td class="result">${tpr.toFixed(4)}</td><td>${fpr.toFixed(4)}</td><td>${p.toFixed(4)}</td></tr>`;
+  });
+  rocPoints.push({x:1,y:1});
+  tableRows+='</tbody></table>';
+  document.getElementById('rocTable').innerHTML=tableRows;
+
+  // AUC approx
+  let auc=0;
+  for(let i=1;i<rocPoints.length;i++){
+    auc+=0.5*(rocPoints[i].x-rocPoints[i-1].x)*(rocPoints[i].y+rocPoints[i-1].y);
+  }
+
+  ['rocChart','prChart','threshChart','heatChart'].forEach(id=>{if(window['ch_'+id]) window['ch_'+id].destroy()});
+
+  window['ch_rocChart']=new Chart('rocChart',{type:'scatter',data:{datasets:[
+    {label:'ROC',data:rocPoints,showLine:true,borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,.3)',fill:true,tension:.3,pointRadius:4},
+    {label:'Random',data:[{x:0,y:0},{x:1,y:1}],showLine:true,borderColor:'rgba(255,255,255,.2)',borderDash:[5,5],pointRadius:0}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{min:0,max:1,title:{display:true,text:'FPR',color:'#94a3b8'},ticks:{color:'#94a3b8'}},y:{min:0,max:1,title:{display:true,text:'TPR',color:'#94a3b8'},ticks:{color:'#94a3b8'}}}}});
+
+  window['ch_prChart']=new Chart('prChart',{type:'scatter',data:{datasets:[{label:'P-R',data:prPoints,showLine:true,borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,.1)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Recall',color:'#94a3b8'},ticks:{color:'#94a3b8'}},y:{title:{display:true,text:'Precision',color:'#94a3b8'},ticks:{color:'#94a3b8'}}}}});
+
+  const threshLabels=['.0','.1','.2','.3','.4','.5','.6','.7','.8','.9'];
+  window['ch_threshChart']=new Chart('threshChart',{type:'line',data:{labels:threshLabels,datasets:[
+    {label:'Precision',data:thresholds.slice(0,-1).map(t=>+(prec*(1-t)+t*.1).toFixed(3)),borderColor:'#10b981',tension:.3,pointRadius:3},
+    {label:'Recall',data:thresholds.slice(0,-1).map(t=>+(rec*(1-t)+t*.05).toFixed(3)),borderColor:'#f59e0b',tension:.3,pointRadius:3},
+    {label:'F1',data:thresholds.slice(0,-1).map(t=>{const p=prec*(1-t)+t*.1,r=rec*(1-t)+t*.05;return p+r?+(2*p*r/(p+r)).toFixed(3):0}),borderColor:'#a78bfa',tension:.3,pointRadius:3}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{min:0,max:1,ticks:{color:'#94a3b8'}}}}});
+
+  window['ch_heatChart']=new Chart('heatChart',{type:'bar',data:{labels:['TP','FP','FN','TN'],datasets:[{data:[tp,fp,fn,tn],backgroundColor:['rgba(16,185,129,.5)','rgba(239,68,68,.5)','rgba(239,68,68,.5)','rgba(16,185,129,.5)'],borderColor:['#10b981','#ef4444','#ef4444','#10b981'],borderWidth:2,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+
+  document.getElementById('rocSection').style.display='block';
+  document.getElementById('f1Section').style.display='block';
+}
+computeMetrics();
+</script>
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Model-Based RL — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#a78bfa;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(167,139,250,.12),rgba(196,181,253,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(167,139,250,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:640px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:flex-end}
+.ctrl{flex:1;min-width:140px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.btn{background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#22d3ee;font-weight:700}.hl3{color:#10b981;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.math-table th{background:rgba(167,139,250,.12);color:var(--accent);padding:9px 12px;border-bottom:2px solid var(--border);text-align:left;font-size:.78rem}
+.math-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);font-family:'Courier New',monospace}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.step-formula{font-family:'Courier New',monospace;font-size:.82rem;line-height:1.9;color:var(--text2)}
+.grid-wrap{overflow-x:auto;margin-top:12px}
+.grid-table{border-collapse:collapse;min-width:320px}
+.grid-table td{width:70px;height:70px;border:2px solid var(--border);text-align:center;vertical-align:middle;font-size:.8rem;font-family:'Courier New',monospace;border-radius:4px;transition:background .3s}
+.grid-table td.goal{background:rgba(16,185,129,.25);border-color:#10b981;color:#10b981;font-weight:700}
+.grid-table td.wall{background:rgba(239,68,68,.15);border-color:#ef4444}
+.grid-table td.start{background:rgba(167,139,250,.2);border-color:var(--accent)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:240px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 4 › Model-Based Methods</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 04 — TOPIC 01</div>
+  <h1>🗺️ Model-Based RL — Value Iteration &amp; Policy Iteration</h1>
+  <p>Bellman optimality equation solved step-by-step. Watch V(s) converge sweep-by-sweep on a 4×4 GridWorld with adjustable γ and θ.</p>
+</div>
+
+<div class="container">
+
+  <div class="section">
+    <div class="section-title">📐 Bellman Equations</div>
+    <div class="formula-box">
+      <span class="hl">Value Iteration (Bellman Optimality):</span><br>
+      V<sub>k+1</sub>(s) = max<sub>a</sub> Σ<sub>s'</sub> P(s'|s,a) [ R(s,a,s') + γ·V<sub>k</sub>(s') ]<br><br>
+      <span class="hl2">Policy Evaluation:</span><br>
+      V<sub>π</sub>(s) = Σ<sub>a</sub> π(a|s) Σ<sub>s'</sub> P(s'|s,a) [ R(s,a,s') + γ·V<sub>π</sub>(s') ]<br><br>
+      <span class="hl3">Policy Improvement:</span><br>
+      π'(s) = argmax<sub>a</sub> Σ<sub>s'</sub> P(s'|s,a) [ R + γ·V<sub>π</sub>(s') ]<br>
+      Convergence: max|V<sub>k+1</sub>(s) - V<sub>k</sub>(s)| &lt; θ
+    </div>
+  </div>
+
+  <!-- GRID WORLD -->
+  <div class="section">
+    <div class="section-title">🔁 Value Iteration — 4×4 GridWorld</div>
+    <div class="formula-box" style="font-size:.78rem">
+      Grid: 0=Start (0,0), G=Goal (3,3), W=Wall (1,1). Deterministic transitions. R(goal)=+10, R(wall)=-1, R(others)=0.
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Discount γ</label>
+        <input type="range" id="gamma" min=".5" max=".99" step=".01" value=".9" oninput="document.getElementById('gammaVal').textContent=parseFloat(this.value).toFixed(2)">
+        <div class="val" id="gammaVal">0.90</div></div>
+      <div class="ctrl"><label>Convergence θ</label>
+        <input type="range" id="theta" min=".001" max=".1" step=".001" value=".01" oninput="document.getElementById('thetaVal').textContent=parseFloat(this.value).toFixed(3)">
+        <div class="val" id="thetaVal">0.010</div></div>
+      <div class="ctrl"><label>Show sweep #</label>
+        <input type="range" id="sweepSlider" min="0" max="0" step="1" value="0" oninput="renderSweep(this.value)">
+        <div class="val" id="sweepVal">0</div></div>
+      <div><button class="btn" onclick="runVI()">▶ Run Value Iteration</button></div>
+    </div>
+    <div class="grid-wrap"><table class="grid-table" id="gridDisplay"></table></div>
+    <div id="viTrace" style="margin-top:16px"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Max ΔV per Sweep (Convergence)</h4><canvas id="convChart"></canvas></div>
+      <div class="chart-box"><h4>V(s) of selected states over sweeps</h4><canvas id="stateChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// 4x4 grid. States 0-15. state = row*4+col
+const ROWS=4,COLS=4;
+const GOAL=15; // (3,3)
+const WALLS=[5]; // (1,1)
+const ACTIONS=[[-1,0,'U'],[1,0,'D'],[0,-1,'L'],[0,1,'R']];
+
+function rc(s){return [Math.floor(s/COLS),s%COLS]}
+function sid(r,c){return r*COLS+c}
+function transition(s,a){
+  if(s===GOAL) return s;
+  const [r,c]=rc(s);
+  const nr=r+a[0], nc=c+a[1];
+  if(nr<0||nr>=ROWS||nc<0||nc>=COLS) return s; // hit wall → stay
+  const ns=sid(nr,nc);
+  if(WALLS.includes(ns)) return s; // wall → stay
+  return ns;
+}
+function reward(s,ns){if(ns===GOAL)return 10; if(WALLS.includes(ns))return -1; return -0.1;}
+
+let VHistory=[], policyHistory=[];
+
+function runVI(){
+  const gamma=parseFloat(document.getElementById('gamma').value);
+  const theta=parseFloat(document.getElementById('theta').value);
+  let V=new Array(ROWS*COLS).fill(0);
+  VHistory=[V.slice()];
+  policyHistory=[];
+  const maxDeltas=[];
+
+  for(let sweep=0;sweep<200;sweep++){
+    const Vnew=V.slice();
+    let maxDelta=0;
+    for(let s=0;s<ROWS*COLS;s++){
+      if(s===GOAL){Vnew[s]=10;continue;}
+      if(WALLS.includes(s)){Vnew[s]=-1;continue;}
+      let best=-Infinity;
+      ACTIONS.forEach(a=>{
+        const ns=transition(s,a);
+        const r=reward(s,ns);
+        const val=r+gamma*V[ns];
+        if(val>best) best=val;
+      });
+      Vnew[s]=best;
+      maxDelta=Math.max(maxDelta,Math.abs(Vnew[s]-V[s]));
+    }
+    V=Vnew;
+    VHistory.push(V.slice());
+    maxDeltas.push(maxDelta);
+    // compute policy
+    const pol=new Array(ROWS*COLS).fill('');
+    for(let s=0;s<ROWS*COLS;s++){
+      if(s===GOAL){pol[s]='★';continue;}
+      if(WALLS.includes(s)){pol[s]='W';continue;}
+      let best=-Infinity,ba='';
+      ACTIONS.forEach(a=>{const ns=transition(s,a);const val=reward(s,ns)+gamma*V[ns];if(val>best){best=val;ba=a[2];}});
+      pol[s]=ba;
+    }
+    policyHistory.push(pol);
+    if(maxDelta<theta) break;
+  }
+
+  const slider=document.getElementById('sweepSlider');
+  slider.max=VHistory.length-1; slider.value=VHistory.length-1;
+  document.getElementById('sweepVal').textContent=VHistory.length-1;
+  renderSweep(VHistory.length-1);
+
+  // build trace table
+  let html=`<div class="step-trace"><div class="step-num">VALUE ITERATION TRACE — PER-SWEEP MAX ΔV</div>
+  <table class="math-table"><thead><tr><th>Sweep</th><th>Max ΔV</th><th>Converged?</th></tr></thead><tbody>`;
+  maxDeltas.slice(0,20).forEach((d,i)=>{html+=`<tr><td>${i+1}</td><td>${d.toFixed(6)}</td><td class="${d<theta?'result':''}">${d<theta?'✓ YES':''}</td></tr>`;});
+  if(maxDeltas.length>20) html+=`<tr><td colspan="3" style="color:var(--text2)">... ${maxDeltas.length-20} more sweeps</td></tr>`;
+  html+=`</tbody></table></div>`;
+  document.getElementById('viTrace').innerHTML=html;
+
+  if(window.convC) window.convC.destroy();
+  if(window.stateC) window.stateC.destroy();
+  window.convC=new Chart('convChart',{type:'line',data:{labels:maxDeltas.map((_,i)=>i+1),datasets:[{label:'Max ΔV',data:maxDeltas,borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,.1)',fill:true,tension:.3,pointRadius:2}]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{type:'logarithmic',ticks:{color:'#94a3b8'}}}}});
+  const trackedStates=[0,3,12,15]; // corners
+  window.stateC=new Chart('stateChart',{type:'line',data:{labels:VHistory.map((_,i)=>i),datasets:trackedStates.map((s,i)=>({label:`S${s}(${rc(s).join(',')})`,data:VHistory.map(V=>+V[s].toFixed(4)),borderColor:['#a78bfa','#22d3ee','#f59e0b','#10b981'][i],tension:.3,pointRadius:1,fill:false}))},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+}
+
+function renderSweep(k){
+  const ki=parseInt(k);
+  document.getElementById('sweepVal').textContent=ki;
+  const V=VHistory[ki]||new Array(16).fill(0);
+  const pol=policyHistory[Math.min(ki,policyHistory.length-1)]||new Array(16).fill('');
+  let html='';
+  for(let r=0;r<ROWS;r++){
+    html+='<tr>';
+    for(let c=0;c<COLS;c++){
+      const s=sid(r,c);
+      let cls=''; if(s===GOAL)cls='goal'; else if(WALLS.includes(s))cls='wall'; else if(s===0)cls='start';
+      html+=`<td class="${cls}"><span style="font-size:.65rem;color:var(--text2)">(${r},${c})</span><br><span style="color:var(--accent)">${V[s].toFixed(2)}</span><br>${pol[s]}</td>`;
+    }
+    html+='</tr>';
+  }
+  document.getElementById('gridDisplay').innerHTML=html;
+}
+
+runVI();
+</script>
+</body>
+</html>

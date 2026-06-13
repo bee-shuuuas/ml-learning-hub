@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>EDA — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#22d3ee;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:12px}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(34,211,238,.12),rgba(99,102,241,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(34,211,238,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.4rem;font-weight:800;margin-bottom:12px}
+.hero p{color:var(--text2);max-width:600px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px}
+.ctrl{flex:1;min-width:180px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl textarea,.ctrl input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.85rem;outline:none;resize:vertical}
+.ctrl textarea:focus,.ctrl input:focus{border-color:var(--accent)}
+.btn{background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem;transition:.2s}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#6366f1;font-weight:700}.hl3{color:#f59e0b;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:12px}
+.math-table th{background:rgba(34,211,238,.1);color:var(--accent);padding:10px 14px;border-bottom:2px solid var(--border);text-align:left;font-size:.8rem}
+.math-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2)}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.step-formula{font-family:'Courier New',monospace;font-size:.82rem;line-height:1.9;color:var(--text2)}
+.step-result{color:#22d3ee;font-weight:700}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:230px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.2);border-radius:10px;padding:14px}
+.stat-card .label{font-size:.75rem;color:var(--text2);margin-bottom:6px}
+.stat-card .value{font-size:1.3rem;font-weight:800;color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 1 › EDA</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 01 — TOPIC 02</div>
+  <h1>🔍 Exploratory Data Analysis</h1>
+  <p>Enter your data and instantly compute mean, median, variance, skewness, kurtosis, IQR, outliers, and Pearson correlation — every formula shown step-by-step.</p>
+</div>
+
+<div class="container">
+  <div class="section">
+    <div class="section-title">📥 Enter Dataset</div>
+    <div class="ctrl-row">
+      <div class="ctrl" style="flex:2">
+        <label>Feature X (comma-separated)</label>
+        <input id="xData" value="23,45,12,67,34,89,11,56,78,42,15,91,33,67,52">
+      </div>
+      <div class="ctrl" style="flex:2">
+        <label>Feature Y (for correlation)</label>
+        <input id="yData" value="45,82,25,120,68,150,22,100,140,80,30,165,60,130,95">
+      </div>
+      <div class="ctrl" style="max-width:130px;display:flex;align-items:flex-end">
+        <button class="btn" onclick="runEDA()">Run EDA ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESCRIPTIVE STATS -->
+  <div class="section" id="statsSection" style="display:none">
+    <div class="section-title">📊 Descriptive Statistics</div>
+    <div class="stat-grid" id="statGrid"></div>
+
+    <div class="formula-box">
+      <span class="hl">Mean:</span> μ = (Σ xᵢ) / n<br>
+      <span class="hl">Median:</span> Middle value of sorted array (or avg of two middles if even n)<br>
+      <span class="hl">Variance:</span> σ² = Σ(xᵢ − μ)² / n<br>
+      <span class="hl">Std Dev:</span> σ = √(σ²)<br>
+      <span class="hl2">Skewness:</span> γ₁ = [Σ((xᵢ−μ)/σ)³] / n<br>
+      <span class="hl3">IQR:</span> Q3 − Q1 &nbsp;&nbsp; Outlier: x &lt; Q1−1.5×IQR  or  x &gt; Q3+1.5×IQR
+    </div>
+    <div id="statsSteps"></div>
+
+    <div class="chart-grid" style="margin-top:24px">
+      <div class="chart-box"><h4>Histogram (X)</h4><canvas id="histChart"></canvas></div>
+      <div class="chart-box"><h4>Box Plot (X)</h4><canvas id="boxChart"></canvas></div>
+      <div class="chart-box"><h4>Scatter (X vs Y)</h4><canvas id="scatterChart"></canvas></div>
+      <div class="chart-box"><h4>Z-Score Distribution</h4><canvas id="zDistChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- PEARSON CORRELATION -->
+  <div class="section" id="corrSection" style="display:none">
+    <div class="section-title">📐 Pearson Correlation — Step by Step</div>
+    <div class="formula-box">
+      <span class="hl">r = Σ(xᵢ−x̄)(yᵢ−ȳ) / √[Σ(xᵢ−x̄)² × Σ(yᵢ−ȳ)²]</span><br>
+      r ∈ [−1, +1] &nbsp;|r| &gt; 0.7 → Strong, 0.4–0.7 → Moderate, &lt; 0.4 → Weak
+    </div>
+    <div id="corrSteps"></div>
+  </div>
+</div>
+
+<script>
+function runEDA(){
+  const xRaw=document.getElementById('xData').value.split(',').map(Number).filter(v=>!isNaN(v));
+  const yRaw=document.getElementById('yData').value.split(',').map(Number).filter(v=>!isNaN(v));
+  if(!xRaw.length) return;
+
+  const n=xRaw.length;
+  const sum=xRaw.reduce((a,b)=>a+b,0);
+  const mean=sum/n;
+  const sorted=[...xRaw].sort((a,b)=>a-b);
+  const median=n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];
+  const variance=xRaw.reduce((a,v)=>a+(v-mean)**2,0)/n;
+  const std=Math.sqrt(variance);
+  const q1=sorted[Math.floor(n*.25)];
+  const q3=sorted[Math.floor(n*.75)];
+  const iqr=q3-q1;
+  const lower=q1-1.5*iqr, upper=q3+1.5*iqr;
+  const outliers=xRaw.filter(v=>v<lower||v>upper);
+  const skewness=xRaw.reduce((a,v)=>a+((v-mean)/std)**3,0)/n;
+  const kurtosis=xRaw.reduce((a,v)=>a+((v-mean)/std)**4,0)/n - 3;
+
+  // STAT CARDS
+  const stats=[
+    ['Count (n)', n],['Sum', sum.toFixed(2)],['Mean (μ)', mean.toFixed(4)],
+    ['Median', median.toFixed(4)],['Min', Math.min(...xRaw)],['Max', Math.max(...xRaw)],
+    ['Std Dev (σ)', std.toFixed(4)],['Variance (σ²)', variance.toFixed(4)],
+    ['Q1', q1],['Q3', q3],['IQR', iqr.toFixed(4)],['Skewness', skewness.toFixed(4)],
+    ['Kurtosis', kurtosis.toFixed(4)],['Outliers', outliers.length]
+  ];
+  document.getElementById('statGrid').innerHTML=stats.map(([l,v])=>
+    `<div class="stat-card"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
+
+  // STEPS
+  let html=`
+    <div class="step-trace"><div class="step-num">STEP 1 — Compute Mean</div>
+    <div class="step-formula">μ = (${xRaw.join(' + ')}) / ${n}<br>&nbsp;&nbsp;= ${sum.toFixed(2)} / ${n} <span class="step-result">= ${mean.toFixed(4)}</span></div></div>
+
+    <div class="step-trace"><div class="step-num">STEP 2 — Deviations (xᵢ − μ) and Squared Deviations</div>
+    <table class="math-table" style="margin-top:8px"><thead><tr><th>xᵢ</th><th>xᵢ − μ</th><th>(xᵢ − μ)²</th><th>((xᵢ-μ)/σ)³</th></tr></thead><tbody>
+    ${xRaw.map(v=>`<tr><td>${v}</td><td>${(v-mean).toFixed(4)}</td><td class="result">${((v-mean)**2).toFixed(4)}</td><td>${((v-mean)/std)**3?((v-mean)/std)**3!==undefined?((v-mean)/std===0?0:((v-mean)/std)**3).toFixed(4):'':''}... </td></tr>`).join('')}
+    </tbody></table></div>
+
+    <div class="step-trace"><div class="step-num">STEP 3 — Variance & Std Dev</div>
+    <div class="step-formula">σ² = Σ(xᵢ−μ)² / n = ${xRaw.reduce((a,v)=>a+(v-mean)**2,0).toFixed(4)} / ${n} <span class="step-result">= ${variance.toFixed(4)}</span><br>
+    σ = √${variance.toFixed(4)} <span class="step-result">= ${std.toFixed(4)}</span></div></div>
+
+    <div class="step-trace"><div class="step-num">STEP 4 — Quartiles & IQR</div>
+    <div class="step-formula">Sorted: [${sorted.join(', ')}]<br>
+    Q1 = ${q1}, Q2 = ${median}, Q3 = ${q3}<br>
+    IQR = Q3 − Q1 = ${q3} − ${q1} <span class="step-result">= ${iqr.toFixed(4)}</span><br>
+    Outlier fence: [${lower.toFixed(2)}, ${upper.toFixed(2)}]<br>
+    Outliers found: [${outliers.join(', ')||'none'}]</div></div>
+
+    <div class="step-trace"><div class="step-num">STEP 5 — Skewness</div>
+    <div class="step-formula">γ₁ = Σ((xᵢ−μ)/σ)³ / n = ? / ${n} <span class="step-result">= ${skewness.toFixed(4)}</span><br>
+    ${skewness>0.5?'Positively skewed (right tail)':skewness<-0.5?'Negatively skewed (left tail)':'Approximately symmetric'}</div></div>`;
+
+  document.getElementById('statsSteps').innerHTML=html;
+  document.getElementById('statsSection').style.display='block';
+
+  // CHARTS
+  const labels=xRaw.map((_,i)=>`x${i+1}`);
+  const chartCfg=(type,data,opts={})=>({type,data,options:{responsive:true,plugins:{legend:{display:false}},...opts}});
+
+  if(window.histC) window.histC.destroy();
+  if(window.boxC) window.boxC.destroy();
+  if(window.scatC) window.scatC.destroy();
+  if(window.zdC) window.zdC.destroy();
+
+  // Histogram
+  const bins=8, mn=Math.min(...xRaw), mx=Math.max(...xRaw), bw=(mx-mn)/bins;
+  const counts=Array(bins).fill(0);
+  xRaw.forEach(v=>{const i=Math.min(Math.floor((v-mn)/bw),bins-1);counts[i]++;});
+  const binLabels=Array.from({length:bins},(_,i)=>`${(mn+i*bw).toFixed(0)}`);
+  window.histC=new Chart('histChart',{type:'bar',data:{labels:binLabels,datasets:[{data:counts,backgroundColor:'rgba(34,211,238,.4)',borderColor:'#22d3ee',borderWidth:2,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+
+  // Box Plot (simulated with bar)
+  window.boxC=new Chart('boxChart',{type:'bar',data:{labels:['Min','Q1','Median','Q3','Max'],datasets:[{data:[Math.min(...xRaw),q1,median,q3,Math.max(...xRaw)],backgroundColor:['rgba(99,102,241,.3)','rgba(34,211,238,.3)','rgba(16,185,129,.5)','rgba(34,211,238,.3)','rgba(99,102,241,.3)'],borderColor:['#6366f1','#22d3ee','#10b981','#22d3ee','#6366f1'],borderWidth:2,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+
+  // Scatter
+  const scatterData=[];
+  const minLen=Math.min(xRaw.length,yRaw.length);
+  for(let i=0;i<minLen;i++) scatterData.push({x:xRaw[i],y:yRaw[i]});
+  window.scatC=new Chart('scatterChart',{type:'scatter',data:{datasets:[{data:scatterData,backgroundColor:'rgba(99,102,241,.7)',pointRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+
+  // Z-score
+  const zscores=xRaw.map(v=>(v-mean)/std);
+  window.zdC=new Chart('zDistChart',{type:'bar',data:{labels,datasets:[{data:zscores.map(v=>+v.toFixed(3)),backgroundColor:zscores.map(v=>v>0?'rgba(16,185,129,.5)':'rgba(239,68,68,.5)'),borderColor:zscores.map(v=>v>0?'#10b981':'#ef4444'),borderWidth:2,borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+
+  // CORRELATION
+  if(yRaw.length>=minLen&&minLen>1){
+    const xm=xRaw.slice(0,minLen).reduce((a,b)=>a+b,0)/minLen;
+    const ym=yRaw.slice(0,minLen).reduce((a,b)=>a+b,0)/minLen;
+    const num=xRaw.slice(0,minLen).reduce((a,v,i)=>a+(v-xm)*(yRaw[i]-ym),0);
+    const dx2=xRaw.slice(0,minLen).reduce((a,v)=>a+(v-xm)**2,0);
+    const dy2=yRaw.slice(0,minLen).reduce((a,v)=>a+(v-ym)**2,0);
+    const r=num/Math.sqrt(dx2*dy2);
+    let corrHtml=`
+      <div class="step-trace"><div class="step-num">STEP 1 — Per-pair products (xᵢ−x̄)(yᵢ−ȳ)</div>
+      <table class="math-table" style="margin-top:8px"><thead><tr><th>i</th><th>xᵢ</th><th>yᵢ</th><th>xᵢ−x̄</th><th>yᵢ−ȳ</th><th>(xᵢ−x̄)(yᵢ−ȳ)</th></tr></thead><tbody>
+      ${xRaw.slice(0,minLen).map((v,i)=>`<tr><td>${i+1}</td><td>${v}</td><td>${yRaw[i]}</td><td>${(v-xm).toFixed(3)}</td><td>${(yRaw[i]-ym).toFixed(3)}</td><td class="result">${((v-xm)*(yRaw[i]-ym)).toFixed(4)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="step-trace"><div class="step-num">STEP 2 — Pearson r</div>
+      <div class="step-formula">Numerator Σ(xᵢ−x̄)(yᵢ−ȳ) = ${num.toFixed(4)}<br>
+      Denominator = √(${dx2.toFixed(4)} × ${dy2.toFixed(4)}) = √${(dx2*dy2).toFixed(4)} = ${Math.sqrt(dx2*dy2).toFixed(4)}<br>
+      r = ${num.toFixed(4)} / ${Math.sqrt(dx2*dy2).toFixed(4)} <span class="step-result">= ${r.toFixed(4)}</span><br>
+      Interpretation: ${Math.abs(r)>0.7?'Strong':'Math.abs(r)>0.4?"Moderate":"Weak"'} ${r>0?'positive':'negative'} correlation</div></div>`;
+    document.getElementById('corrSteps').innerHTML=corrHtml;
+    document.getElementById('corrSection').style.display='block';
+  }
+}
+// Auto-run
+runEDA();
+</script>
+</body>
+</html>

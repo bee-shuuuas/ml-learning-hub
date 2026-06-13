@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Module 3 — Unsupervised Learning</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#f59e0b;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(251,191,36,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(245,158,11,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2rem;font-weight:800;margin-bottom:10px}.hero p{color:var(--text2);max-width:540px;margin:0 auto}
+.container{max-width:900px;margin:0 auto;padding:40px 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;text-decoration:none;color:var(--text);transition:border-color .2s,transform .2s;display:block}
+.card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.card-badge{font-size:.72rem;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.05em}
+.card h3{font-size:1.05rem;font-weight:700;margin-bottom:8px}
+.card p{font-size:.82rem;color:var(--text2);line-height:1.5}
+.chip{display:inline-block;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);border-radius:12px;padding:3px 10px;font-size:.7rem;color:var(--accent);margin-top:10px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="../index.html">🏠 Home</a><span style="color:var(--text2);font-size:.85rem"> › Module 3</span></div>
+<div class="hero">
+  <div class="hero-badge">MODULE 03</div>
+  <h1>🔍 Unsupervised Learning</h1>
+  <p style="color:var(--text2)">Clustering, Dimensionality Reduction, and Association Rules — find hidden structure without labels.</p>
+</div>
+<div class="container">
+  <div class="grid">
+    <a class="card" href="01_Clustering/visualization.html">
+      <div class="card-badge">TOPIC 01</div>
+      <h3>Clustering (K-Means, DBSCAN)</h3>
+      <p>K-Means assignment+update steps, WCSS, Silhouette a(i)/b(i)/s(i), DBSCAN core/border/noise.</p>
+      <span class="chip">K-Means</span><span class="chip">DBSCAN</span><span class="chip">Silhouette</span>
+    </a>
+    <a class="card" href="02_Dimensionality_Reduction/visualization.html">
+      <div class="card-badge">TOPIC 02</div>
+      <h3>Dimensionality Reduction (PCA)</h3>
+      <p>Mean centering table, covariance matrix, 2×2 eigendecomposition via characteristic polynomial, projections.</p>
+      <span class="chip">PCA</span><span class="chip">Eigen</span>
+    </a>
+    <a class="card" href="03_Association_Rules/visualization.html">
+      <div class="card-badge">TOPIC 03</div>
+      <h3>Association Rules (Apriori)</h3>
+      <p>Full C1→L1→C2→L2→C3→L3 passes with pruning. Support, confidence, lift per rule.</p>
+      <span class="chip">Apriori</span><span class="chip">Lift</span>
+    </a>
+  </div>
+</div>
+</body>
+</html>

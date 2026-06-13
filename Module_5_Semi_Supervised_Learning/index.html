@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Module 5 — Semi-Supervised Learning</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#f472b6;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(244,114,182,.12),rgba(251,182,206,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(244,114,182,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2rem;font-weight:800;margin-bottom:10px}.hero p{color:var(--text2);max-width:540px;margin:0 auto}
+.container{max-width:700px;margin:0 auto;padding:40px 24px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;text-decoration:none;color:var(--text);transition:border-color .2s,transform .2s;display:block;max-width:420px;margin:0 auto}
+.card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.card h3{font-size:1.1rem;font-weight:700;margin-bottom:10px}
+.card p{font-size:.85rem;color:var(--text2);line-height:1.6}
+.chip{display:inline-block;background:rgba(244,114,182,.1);border:1px solid rgba(244,114,182,.2);border-radius:12px;padding:4px 12px;font-size:.74rem;color:var(--accent);margin-top:14px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="../index.html">🏠 Home</a><span style="color:var(--text2);font-size:.85rem"> › Module 5</span></div>
+<div class="hero">
+  <div class="hero-badge">MODULE 05</div>
+  <h1>🔄 Semi-Supervised Learning</h1>
+  <p style="color:var(--text2)">Label Propagation through graph-based RBF weights — learn from both labeled and unlabeled data.</p>
+</div>
+<div class="container">
+  <a class="card" href="visualization.html">
+    <h3>🌊 Label Propagation</h3>
+    <p>RBF weight matrix W_ij computed entry-by-entry. Row-normalized transition matrix T. Full propagation F^(t+1) = αTF^(t) + (1−α)Y iteration table. Soft label diffusion charts.</p>
+    <span class="chip">RBF Weights</span><span class="chip">Graph-based</span><span class="chip">Iterations</span>
+  </a>
+</div>
+</body>
+</html>

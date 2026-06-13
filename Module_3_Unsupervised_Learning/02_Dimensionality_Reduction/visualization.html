@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dimensionality Reduction — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#6366f1;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(139,92,246,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(99,102,241,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:600px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:flex-end}
+.ctrl{flex:1;min-width:150px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#22d3ee;font-weight:700}.hl3{color:#10b981;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.math-table th{background:rgba(99,102,241,.12);color:var(--accent);padding:9px 12px;border-bottom:2px solid var(--border);text-align:left;font-size:.78rem}
+.math-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);font-family:'Courier New',monospace}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.step-formula{font-family:'Courier New',monospace;font-size:.82rem;line-height:1.9;color:var(--text2)}
+.step-result{color:#6366f1;font-weight:700}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:240px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 3 › Dimensionality Reduction</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 03 — TOPIC 02</div>
+  <h1>🔻 Dimensionality Reduction (PCA)</h1>
+  <p>Full PCA pipeline: mean centering, covariance matrix entry-by-entry, eigenvalue decomposition, projection dot products — all computed step-by-step.</p>
+</div>
+
+<div class="container">
+
+  <!-- PCA STEP BY STEP -->
+  <div class="section">
+    <div class="section-title">📐 PCA — Complete Mathematical Pipeline</div>
+    <div class="formula-box">
+      <span class="hl">Step 1:</span> Center data: X̃ = X − x̄  (subtract column means)<br>
+      <span class="hl2">Step 2:</span> Covariance matrix: C = X̃ᵀX̃ / (n−1)  (p×p matrix)<br>
+      <span class="hl3">Step 3:</span> Eigendecomposition: Cv = λv  (eigenvalues λ, eigenvectors v)<br>
+      <span class="hl">Step 4:</span> Sort eigenvalues: λ₁ ≥ λ₂ ≥ ... ≥ λₚ<br>
+      <span class="hl2">Step 5:</span> Project: Z = X̃ × V (V = top-k eigenvectors)<br>
+      Variance explained by PC_k = λₖ / Σλᵢ
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Data matrix (rows=samples, comma-sep per row)</label>
+        <textarea id="dataMatrix" rows="6" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.85rem;resize:vertical;outline:none">2.5,2.4
+0.5,0.7
+2.2,2.9
+1.9,2.2
+3.1,3.0
+2.3,2.7
+2.0,1.6
+1.0,1.1
+1.5,1.6
+1.1,0.9</textarea></div>
+    </div>
+    <button class="btn" onclick="runPCA()">Run PCA ▶</button>
+    <div id="pcaOutput" style="margin-top:16px"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Original Data vs PC1 projection</h4><canvas id="pcaChart"></canvas></div>
+      <div class="chart-box"><h4>Explained Variance per PC</h4><canvas id="varChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- COVARIANCE EXPLORER -->
+  <div class="section">
+    <div class="section-title">🔢 2×2 Covariance & Eigendecomposition</div>
+    <div class="formula-box">
+      For 2×2 matrix C = [[a,b],[b,d]]:<br>
+      Characteristic polynomial: <span class="hl">det(C − λI) = 0</span><br>
+      → (a−λ)(d−λ) − b² = 0<br>
+      → <span class="hl2">λ² − (a+d)λ + (ad−b²) = 0</span><br>
+      → λ = [(a+d) ± √((a+d)² − 4(ad−b²))] / 2<br>
+      Eigenvector for λ: (C − λI)v = 0
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Cov(x₁,x₁) = a</label>
+        <input type="range" id="cov_a" min=".1" max="5" step=".1" value="2.5" oninput="document.getElementById('cov_aVal').textContent=this.value;computeEigen()">
+        <div class="val" id="cov_aVal">2.5</div></div>
+      <div class="ctrl"><label>Cov(x₁,x₂) = b (symmetric)</label>
+        <input type="range" id="cov_b" min="-2" max="2" step=".1" value="1" oninput="document.getElementById('cov_bVal').textContent=this.value;computeEigen()">
+        <div class="val" id="cov_bVal">1.0</div></div>
+      <div class="ctrl"><label>Cov(x₂,x₂) = d</label>
+        <input type="range" id="cov_d" min=".1" max="5" step=".1" value="1.5" oninput="document.getElementById('cov_dVal').textContent=this.value;computeEigen()">
+        <div class="val" id="cov_dVal">1.5</div></div>
+    </div>
+    <div id="eigenOutput"></div>
+  </div>
+
+</div>
+
+<script>
+function runPCA(){
+  const rows=document.getElementById('dataMatrix').value.trim().split('\n').map(r=>r.split(',').map(Number));
+  if(!rows.length||!rows[0].length) return;
+  const n=rows.length, p=rows[0].length;
+  const means=Array.from({length:p},(_,j)=>rows.reduce((a,r)=>a+r[j],0)/n);
+
+  let html=`<div class="step-trace"><div class="step-num">STEP 1 — MEAN CENTERING</div>
+  <div class="step-formula">Means: [${means.map(m=>m.toFixed(4)).join(', ')}]</div>
+  <table class="math-table" style="margin-top:8px"><thead><tr><th>Sample</th>${Array.from({length:p},(_,j)=>`<th>x${j+1}</th>`).join('')}${Array.from({length:p},(_,j)=>`<th>x̃${j+1}=x${j+1}−μ${j+1}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr><td>${i+1}</td>${r.map(v=>`<td>${v}</td>`).join('')}${r.map((v,j)=>`<td class="result">${(v-means[j]).toFixed(4)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+
+  const centered=rows.map(r=>r.map((v,j)=>v-means[j]));
+
+  // Covariance matrix
+  const cov=Array.from({length:p},(_,i)=>Array.from({length:p},(_,j)=>centered.reduce((a,r)=>a+r[i]*r[j],0)/(n-1)));
+
+  html+=`<div class="step-trace"><div class="step-num">STEP 2 — COVARIANCE MATRIX (p×p)</div>
+  <div class="step-formula">C[i,j] = Σ x̃ᵢ × x̃ⱼ / (n−1)</div>
+  <table class="math-table" style="margin-top:8px"><thead><tr><th></th>${Array.from({length:p},(_,j)=>`<th>Col ${j+1}</th>`).join('')}</tr></thead><tbody>
+  ${cov.map((row,i)=>`<tr><td>Row ${i+1}</td>${row.map(v=>`<td class="result">${v.toFixed(4)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>`;
+
+  // For 2D: compute eigenvalues analytically
+  if(p===2){
+    const a=cov[0][0], b=cov[0][1], d=cov[1][1];
+    const tr=a+d, det=a*d-b*b;
+    const disc=Math.sqrt(tr*tr-4*det);
+    const lam1=(tr+disc)/2, lam2=(tr-disc)/2;
+    const v1=[b,lam1-a]; const v1n=Math.sqrt(v1[0]**2+v1[1]**2);
+    const v1norm=v1.map(x=>x/v1n);
+    const varExp=[(lam1/(lam1+lam2)*100),(lam2/(lam1+lam2)*100)];
+
+    html+=`<div class="step-trace"><div class="step-num">STEP 3 — EIGENDECOMPOSITION (2×2 analytic)</div>
+    <div class="step-formula">trace = ${a.toFixed(4)} + ${d.toFixed(4)} = ${tr.toFixed(4)}<br>
+    det = ${a.toFixed(4)}×${d.toFixed(4)} − ${b.toFixed(4)}² = ${(a*d).toFixed(4)} − ${(b*b).toFixed(4)} = ${det.toFixed(4)}<br>
+    discriminant = √((a+d)² − 4(ad−b²)) = √(${(tr*tr).toFixed(4)} − ${(4*det).toFixed(4)}) = √${(tr*tr-4*det).toFixed(4)} = ${disc.toFixed(4)}<br><br>
+    λ₁ = (${tr.toFixed(4)} + ${disc.toFixed(4)}) / 2 <span class="step-result">= ${lam1.toFixed(4)}</span><br>
+    λ₂ = (${tr.toFixed(4)} − ${disc.toFixed(4)}) / 2 <span class="step-result">= ${lam2.toFixed(4)}</span><br><br>
+    Eigenvector for λ₁ (unnormalized): [${v1.map(v=>v.toFixed(4)).join(', ')}]<br>
+    Normalized PC1: <span class="step-result">[${v1norm.map(v=>v.toFixed(4)).join(', ')}]</span><br><br>
+    Variance explained: PC1 = ${varExp[0].toFixed(2)}%, PC2 = ${varExp[1].toFixed(2)}%</div></div>`;
+
+    // Projections
+    const projections=centered.map(r=>r[0]*v1norm[0]+r[1]*v1norm[1]);
+    html+=`<div class="step-trace"><div class="step-num">STEP 4 — PROJECT ONTO PC1</div>
+    <div class="step-formula">z_PC1 = x̃ · v₁ = x̃₁×${v1norm[0].toFixed(4)} + x̃₂×${v1norm[1].toFixed(4)}</div>
+    <table class="math-table" style="margin-top:8px"><thead><tr><th>Sample</th><th>x̃₁</th><th>x̃₂</th><th>x̃₁×v₁₁</th><th>x̃₂×v₁₂</th><th>z_PC1 (sum)</th></tr></thead><tbody>
+    ${centered.map((r,i)=>`<tr><td>${i+1}</td><td>${r[0].toFixed(4)}</td><td>${r[1].toFixed(4)}</td><td>${(r[0]*v1norm[0]).toFixed(4)}</td><td>${(r[1]*v1norm[1]).toFixed(4)}</td><td class="result">${projections[i].toFixed(4)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+
+    if(window.pcaC) window.pcaC.destroy();
+    if(window.varC) window.varC.destroy();
+    window.pcaC=new Chart('pcaChart',{type:'scatter',data:{datasets:[
+      {label:'Original',data:rows.map(r=>({x:r[0],y:r[1]})),backgroundColor:'rgba(99,102,241,.6)',pointRadius:7},
+      {label:'Centered',data:centered.map(r=>({x:r[0],y:r[1]})),backgroundColor:'rgba(34,211,238,.6)',pointRadius:5},
+      {label:'PC1 direction',data:[{x:-v1norm[0]*3,y:-v1norm[1]*3},{x:v1norm[0]*3,y:v1norm[1]*3}],showLine:true,borderColor:'#f59e0b',borderWidth:2,pointRadius:0}
+    ]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+    window.varC=new Chart('varChart',{type:'bar',data:{labels:['PC1','PC2'],datasets:[{data:varExp.map(v=>+v.toFixed(2)),backgroundColor:['rgba(99,102,241,.7)','rgba(34,211,238,.4)'],borderColor:['#6366f1','#22d3ee'],borderWidth:2,borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'},max:100,title:{display:true,text:'% Variance Explained',color:'#94a3b8'}}}}});
+  }
+
+  document.getElementById('pcaOutput').innerHTML=html;
+}
+
+function computeEigen(){
+  const a=parseFloat(document.getElementById('cov_a').value);
+  const b=parseFloat(document.getElementById('cov_b').value);
+  const d=parseFloat(document.getElementById('cov_d').value);
+  const tr=a+d, det=a*d-b*b;
+  const disc2=tr*tr-4*det;
+  if(disc2<0){document.getElementById('eigenOutput').innerHTML='<p style="color:#ef4444">Complex eigenvalues (invalid covariance matrix)</p>';return;}
+  const disc=Math.sqrt(disc2);
+  const lam1=(tr+disc)/2, lam2=(tr-disc)/2;
+  const v1=[b,lam1-a];const n1=Math.sqrt(v1[0]**2+v1[1]**2)||1;
+  const v2=[b,lam2-a];const n2=Math.sqrt(v2[0]**2+v2[1]**2)||1;
+
+  document.getElementById('eigenOutput').innerHTML=`
+    <div class="step-trace"><div class="step-num">CHARACTERISTIC POLYNOMIAL</div>
+    <div class="step-formula">C = [[${a},${b}],[${b},${d}]]<br>
+    det(C−λI) = (${a}−λ)(${d}−λ) − ${b}² = 0<br>
+    → λ² − ${tr.toFixed(4)}λ + ${det.toFixed(4)} = 0<br>
+    discriminant = √(${tr.toFixed(4)}² − 4×${det.toFixed(4)}) = √${disc2.toFixed(4)} = ${disc.toFixed(4)}<br>
+    <span class="step-result">λ₁ = ${lam1.toFixed(4)}, λ₂ = ${lam2.toFixed(4)}</span></div></div>
+
+    <div class="step-trace"><div class="step-num">EIGENVECTORS</div>
+    <div class="step-formula">For λ₁=${lam1.toFixed(4)}: (C−λ₁I)v=0 → v₁=[${b},${(lam1-a).toFixed(4)}] → normalized: <span class="step-result">[${(v1[0]/n1).toFixed(4)}, ${(v1[1]/n1).toFixed(4)}]</span><br>
+    For λ₂=${lam2.toFixed(4)}: v₂=[${b},${(lam2-a).toFixed(4)}] → normalized: <span class="step-result">[${(v2[0]/n2).toFixed(4)}, ${(v2[1]/n2).toFixed(4)}]</span><br>
+    Variance explained: PC1=${(lam1/(lam1+lam2)*100).toFixed(2)}%, PC2=${(lam2/(lam1+lam2)*100).toFixed(2)}%</div></div>`;
+}
+
+runPCA();
+computeEigen();
+</script>
+</body>
+</html>

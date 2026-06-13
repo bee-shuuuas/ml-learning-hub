@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Forecasting Models — ARIMA / Holt-Winters</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#38bdf8;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(125,211,252,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(56,189,248,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:640px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.tabs{display:flex;gap:2px;margin-bottom:20px;background:rgba(0,0,0,.2);border-radius:10px;padding:4px}
+.tab-btn{flex:1;padding:9px;border:none;background:none;color:var(--text2);border-radius:7px;cursor:pointer;font-size:.85rem;font-weight:600}
+.tab-btn.active{background:var(--accent);color:#000}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:flex-end}
+.ctrl{flex:1;min-width:130px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.btn{background:var(--accent);color:#000;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#f59e0b;font-weight:700}.hl3{color:#10b981;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.math-table th{background:rgba(56,189,248,.1);color:var(--accent);padding:9px 12px;border-bottom:2px solid var(--border);text-align:left;font-size:.78rem}
+.math-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);font-family:'Courier New',monospace}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:20px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:260px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 6 › Forecasting Models</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 06</div>
+  <h1>📈 Forecasting Models — ARIMA &amp; Holt-Winters</h1>
+  <p>ARIMA(p,d,q): full differencing table, AR/MA lag computations. Holt-Winters: every iteration of level, trend, seasonal, forecast with sliders for α, β, γ.</p>
+</div>
+
+<div class="container">
+
+  <div class="section">
+    <div class="section-title">📐 Model Equations</div>
+    <div class="formula-box">
+      <span class="hl">ARIMA(p,d,q):</span><br>
+      Differencing: y'<sub>t</sub> = y<sub>t</sub> − y<sub>t−1</sub>  (d times)<br>
+      AR: Σ<sub>i=1..p</sub> φ<sub>i</sub>·y'<sub>t−i</sub>   MA: Σ<sub>j=1..q</sub> θ<sub>j</sub>·ε<sub>t−j</sub><br>
+      ŷ<sub>t</sub> = μ + φ<sub>1</sub>y'<sub>t−1</sub>+...+φ<sub>p</sub>y'<sub>t−p</sub> + θ<sub>1</sub>ε<sub>t−1</sub>+...+θ<sub>q</sub>ε<sub>t−q</sub><br><br>
+      <span class="hl2">Holt-Winters (Triple Exponential):</span><br>
+      Level: L<sub>t</sub> = α(y<sub>t</sub>/S<sub>t−m</sub>) + (1−α)(L<sub>t−1</sub>+b<sub>t−1</sub>)<br>
+      Trend: b<sub>t</sub> = β(L<sub>t</sub>−L<sub>t−1</sub>) + (1−β)b<sub>t−1</sub><br>
+      Seasonal: S<sub>t</sub> = γ(y<sub>t</sub>/L<sub>t</sub>) + (1−γ)S<sub>t−m</sub><br>
+      Forecast: F̂<sub>t+h</sub> = (L<sub>t</sub>+h·b<sub>t</sub>)·S<sub>t+h−m</sub>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('arima')">ARIMA</button>
+      <button class="tab-btn" onclick="switchTab('hw')">Holt-Winters</button>
+    </div>
+
+    <!-- ARIMA TAB -->
+    <div class="tab-panel active" id="tab-arima">
+      <div class="ctrl-row">
+        <div class="ctrl"><label>AR order p</label>
+          <input type="range" id="p" min="0" max="3" step="1" value="1" oninput="document.getElementById('pVal').textContent=this.value;runARIMA()">
+          <div class="val" id="pVal">1</div></div>
+        <div class="ctrl"><label>Diff order d</label>
+          <input type="range" id="d" min="0" max="2" step="1" value="1" oninput="document.getElementById('dVal').textContent=this.value;runARIMA()">
+          <div class="val" id="dVal">1</div></div>
+        <div class="ctrl"><label>MA order q</label>
+          <input type="range" id="q" min="0" max="3" step="1" value="1" oninput="document.getElementById('qVal').textContent=this.value;runARIMA()">
+          <div class="val" id="qVal">1</div></div>
+        <div class="ctrl"><label>φ₁ (AR coef)</label>
+          <input type="range" id="phi1" min="-.9" max=".9" step=".05" value=".5" oninput="document.getElementById('phi1Val').textContent=parseFloat(this.value).toFixed(2);runARIMA()">
+          <div class="val" id="phi1Val">0.50</div></div>
+        <div class="ctrl"><label>θ₁ (MA coef)</label>
+          <input type="range" id="theta1" min="-.9" max=".9" step=".05" value=".3" oninput="document.getElementById('theta1Val').textContent=parseFloat(this.value).toFixed(2);runARIMA()">
+          <div class="val" id="theta1Val">0.30</div></div>
+      </div>
+      <div id="arimaOut"></div>
+      <div class="chart-box"><h4>Original vs ARIMA Simulated Series</h4><canvas id="arimaChart"></canvas></div>
+    </div>
+
+    <!-- HW TAB -->
+    <div class="tab-panel" id="tab-hw">
+      <div class="ctrl-row">
+        <div class="ctrl"><label>Level α</label>
+          <input type="range" id="hwAlpha" min=".01" max=".99" step=".01" value=".4" oninput="document.getElementById('hwAlphaVal').textContent=parseFloat(this.value).toFixed(2);runHW()">
+          <div class="val" id="hwAlphaVal">0.40</div></div>
+        <div class="ctrl"><label>Trend β</label>
+          <input type="range" id="hwBeta" min=".01" max=".99" step=".01" value=".3" oninput="document.getElementById('hwBetaVal').textContent=parseFloat(this.value).toFixed(2);runHW()">
+          <div class="val" id="hwBetaVal">0.30</div></div>
+        <div class="ctrl"><label>Seasonal γ</label>
+          <input type="range" id="hwGamma" min=".01" max=".99" step=".01" value=".3" oninput="document.getElementById('hwGammaVal').textContent=parseFloat(this.value).toFixed(2);runHW()">
+          <div class="val" id="hwGammaVal">0.30</div></div>
+      </div>
+      <div id="hwOut"></div>
+      <div class="chart-box"><h4>Holt-Winters: Actual vs Fitted vs Forecast</h4><canvas id="hwChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const DATA=[112,118,132,129,121,135,148,148,136,119,104,118, 115,126,141,135,125,149,170,170,158,133,114,140];
+const M=4; // seasonal period
+
+function switchTab(t){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{b.classList.toggle('active',['arima','hw'][i]===t);});
+  document.querySelectorAll('.tab-panel').forEach(p=>{p.classList.toggle('active',p.id===`tab-${t}`);});
+}
+
+function runARIMA(){
+  const p=parseInt(document.getElementById('p').value);
+  const d=parseInt(document.getElementById('d').value);
+  const q=parseInt(document.getElementById('q').value);
+  const phi1=parseFloat(document.getElementById('phi1').value);
+  const theta1=parseFloat(document.getElementById('theta1').value);
+
+  let series=DATA.slice();
+  let diffTables=[];
+  for(let di=0;di<d;di++){
+    const ds=[];
+    let diffRow=[];
+    for(let t=1;t<series.length;t++) ds.push(+(series[t]-series[t-1]).toFixed(4));
+    diffRow=series.map((v,i)=>({t:i,orig:v,diff:i===0?'—':(series[i]-series[i-1]).toFixed(4)}));
+    diffTables.push(diffRow);
+    series=ds;
+  }
+
+  let html='';
+  diffTables.forEach((rows,di)=>{
+    html+=`<div class="step-trace"><div class="step-num">DIFFERENCING PASS ${di+1} — y'_t = y_t − y_{t-1}</div>
+    <table class="math-table"><thead><tr><th>t</th><th>y_t</th><th>y'_t = y_t − y_{t−1}</th></tr></thead><tbody>
+    ${rows.slice(0,15).map(r=>`<tr><td>${r.t}</td><td>${r.orig}</td><td class="${r.diff!=='—'?'result':''}">${r.diff}</td></tr>`).join('')}
+    ${rows.length>15?`<tr><td colspan="3" style="color:var(--text2)">...${rows.length-15} more rows</td></tr>`:''}
+    </tbody></table></div>`;
+  });
+
+  // Simulate AR(p) on differenced series
+  const phis=p>0?[phi1,...Array(p-1).fill(0.1)]:[];
+  const thetas=q>0?[theta1,...Array(q-1).fill(0.1)]:[];
+  const fitted=[], resids=[];
+  for(let t=Math.max(p,q);t<series.length;t++){
+    let ar=phis.reduce((s,f,i)=>s+f*(series[t-1-i]||0),0);
+    let ma=thetas.reduce((s,f,i)=>s+f*(resids[t-1-i]||0),0);
+    const pred=ar+ma;
+    fitted.push(pred);
+    resids.push(series[t]-pred);
+  }
+
+  html+=`<div class="step-trace"><div class="step-num">AR(${p})+MA(${q}) ON DIFFERENCED SERIES — First 10 steps</div>
+  <table class="math-table"><thead><tr><th>t</th><th>AR: Σφᵢy'_{t-i}</th><th>MA: Σθⱼε_{t-j}</th><th>ŷ'_t=AR+MA</th><th>y'_t (actual)</th><th>ε_t=actual−ŷ</th></tr></thead><tbody>
+  ${fitted.slice(0,10).map((f,i)=>{
+    const t2=Math.max(p,q)+i;
+    const ar=phis.reduce((s,f2,j)=>s+f2*(series[t2-1-j]||0),0);
+    const ma=thetas.reduce((s,f2,j)=>s+f2*(resids[t2-1-j]||0),0);
+    return `<tr><td>${t2}</td><td>${ar.toFixed(4)}</td><td>${ma.toFixed(4)}</td><td class="result">${f.toFixed(4)}</td><td>${(series[t2]||0).toFixed(4)}</td><td>${resids[i].toFixed(4)}</td></tr>`;
+  }).join('')}
+  </tbody></table></div>`;
+  document.getElementById('arimaOut').innerHTML=html;
+
+  if(window.arimaC) window.arimaC.destroy();
+  window.arimaC=new Chart('arimaChart',{type:'line',data:{labels:DATA.map((_,i)=>i),datasets:[
+    {label:'Original',data:DATA,borderColor:'#38bdf8',fill:false,tension:.3,pointRadius:3},
+    {label:'Simulated AR series (d=0)',data:Array.from({length:DATA.length},(_,i)=>{
+      if(i<Math.max(p,q)) return null;
+      const idx=i-Math.max(p,q);
+      return idx<fitted.length?+(DATA[Math.min(Math.max(p,q),i)]+fitted[idx]).toFixed(2):null;
+    }),borderColor:'#f59e0b',borderDash:[5,3],fill:false,tension:.3,pointRadius:2}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+}
+
+function runHW(){
+  const alpha=parseFloat(document.getElementById('hwAlpha').value);
+  const beta=parseFloat(document.getElementById('hwBeta').value);
+  const gamma=parseFloat(document.getElementById('hwGamma').value);
+
+  // Init: L0 = mean of first season, b0 = avg trend, S init = data[i]/L0
+  const L0=DATA.slice(0,M).reduce((a,b)=>a+b,0)/M;
+  const b0=(DATA.slice(M,2*M).reduce((a,b)=>a+b,0)/M - L0)/M;
+  const S_init=DATA.slice(0,M).map(v=>v/L0);
+
+  let L=L0, b=b0, S=S_init.slice();
+  const rows=[];
+  const fittedHW=[];
+
+  for(let t=0;t<DATA.length;t++){
+    const yt=DATA[t];
+    const Sprev=S[((t%M)-M+M)%M]; // S[t-m]
+    const Lprev=L, bprev=b;
+    if(t<M){fittedHW.push(null);rows.push({t,yt,L:L.toFixed(4),b:b.toFixed(4),Sm:S.map(v=>v.toFixed(4)).join(' | '),fit:'—'});continue;}
+    const Lnew=alpha*(yt/Sprev)+(1-alpha)*(L+b);
+    const bnew=beta*(Lnew-L)+(1-beta)*b;
+    const Snew=gamma*(yt/Lnew)+(1-gamma)*Sprev;
+    L=Lnew; b=bnew; S[t%M]=Snew;
+    const fit=+(Lprev+bprev)*Sprev;
+    fittedHW.push(+fit.toFixed(4));
+    rows.push({t,yt,L:L.toFixed(4),b:b.toFixed(4),Sm:S.map(v=>v.toFixed(4)).join(' | '),fit:fit.toFixed(4),err:(yt-fit).toFixed(4)});
+  }
+  // Forecast 4 steps
+  const fcst=[];
+  for(let h=1;h<=M;h++) fcst.push(+((L+h*b)*S[(DATA.length+h-1)%M]).toFixed(4));
+
+  let html=`<div class="step-trace"><div class="step-num">INITIALIZATION (m=${M})</div>
+  L₀ = mean(first ${M} obs) = ${L0.toFixed(4)}<br>
+  b₀ = (mean(obs ${M+1}..${2*M}) − L₀)/${M} = ${b0.toFixed(4)}<br>
+  S_init = [${S_init.map(v=>v.toFixed(4)).join(', ')}]</div>`;
+
+  html+=`<div class="step-trace"><div class="step-num">HOLT-WINTERS — STEP BY STEP (every t)</div>
+  <table class="math-table"><thead><tr><th>t</th><th>y_t</th><th>L_t</th><th>b_t</th><th>Seasonal S[t%m]</th><th>Fitted ŷ_t</th><th>Error</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${r.t}</td><td>${r.yt}</td><td>${r.L}</td><td>${r.b}</td><td>${r.Sm}</td><td class="${r.fit!=='—'?'result':''}">${r.fit}</td><td>${r.err||''}</td></tr>`).join('')}
+  </tbody></table></div>`;
+
+  html+=`<div class="step-trace"><div class="step-num">FORECAST NEXT ${M} PERIODS — F̂_{T+h} = (L_T + h·b_T)·S_{T+h-m}</div>
+  <table class="math-table"><thead><tr><th>h</th><th>L+h·b</th><th>S[t%m]</th><th>Forecast</th></tr></thead><tbody>
+  ${fcst.map((f,i)=>`<tr><td>${i+1}</td><td>${(L+(i+1)*b).toFixed(4)}</td><td>${S[(DATA.length+i)%M].toFixed(4)}</td><td class="result">${f}</td></tr>`).join('')}
+  </tbody></table></div>`;
+  document.getElementById('hwOut').innerHTML=html;
+
+  if(window.hwC) window.hwC.destroy();
+  const labels=[...DATA.map((_,i)=>i),...fcst.map((_,i)=>DATA.length+i)];
+  window.hwC=new Chart('hwChart',{type:'line',data:{labels,datasets:[
+    {label:'Actual',data:[...DATA,...Array(M).fill(null)],borderColor:'#38bdf8',fill:false,tension:.3,pointRadius:3},
+    {label:'Fitted',data:[...fittedHW,...Array(M).fill(null)],borderColor:'#f59e0b',borderDash:[4,2],fill:false,tension:.3,pointRadius:1},
+    {label:'Forecast',data:[...Array(DATA.length).fill(null),...fcst],borderColor:'#10b981',borderDash:[8,4],fill:false,tension:.3,pointRadius:5}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+}
+
+runARIMA();
+runHW();
+</script>
+</body>
+</html>

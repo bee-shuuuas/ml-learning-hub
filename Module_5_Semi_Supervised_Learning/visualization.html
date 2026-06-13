@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Semi-Supervised Learning — Label Propagation</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#f472b6;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(244,114,182,.12),rgba(251,182,206,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(244,114,182,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:640px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:flex-end}
+.ctrl{flex:1;min-width:140px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#22d3ee;font-weight:700}.hl3{color:#10b981;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.math-table th{background:rgba(244,114,182,.1);color:var(--accent);padding:9px 12px;border-bottom:2px solid var(--border);text-align:left;font-size:.78rem}
+.math-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);font-family:'Courier New',monospace}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:260px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 5 › Semi-Supervised Learning</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 05</div>
+  <h1>🔄 Semi-Supervised Learning — Label Propagation</h1>
+  <p>RBF weight matrix computed entry-by-entry. Label propagation iteration table showing how soft labels diffuse across the graph. Adjustable γ and iterations.</p>
+</div>
+
+<div class="container">
+
+  <div class="section">
+    <div class="section-title">📐 Label Propagation Equations</div>
+    <div class="formula-box">
+      <span class="hl">RBF Weight:</span> W<sub>ij</sub> = exp(−γ ‖x<sub>i</sub>−x<sub>j</sub>‖²)<br>
+      <span class="hl2">Row-normalize:</span> T<sub>ij</sub> = W<sub>ij</sub> / Σ<sub>k</sub> W<sub>ik</sub>  (transition matrix)<br>
+      <span class="hl3">Update step:</span> F<sup>(t+1)</sup> = α T·F<sup>(t)</sup> + (1−α)·Y<br>
+      where Y = initial labels (labeled nodes fixed, unlabeled = 0.5)<br>
+      α = clamping coefficient.  Convergence: F* = (I − α·T)⁻¹(1−α)·Y
+    </div>
+  </div>
+
+  <!-- WEIGHT MATRIX -->
+  <div class="section">
+    <div class="section-title">🔢 RBF Weight Matrix — Full Computation</div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>RBF bandwidth γ</label>
+        <input type="range" id="rbfGamma" min=".1" max="5" step=".1" value="1" oninput="document.getElementById('rbfGammaVal').textContent=parseFloat(this.value).toFixed(1);buildWeightMatrix()">
+        <div class="val" id="rbfGammaVal">1.0</div></div>
+      <div class="ctrl"><label>Clamping α</label>
+        <input type="range" id="clampAlpha" min=".1" max=".99" step=".01" value=".8" oninput="document.getElementById('clampAlphaVal').textContent=parseFloat(this.value).toFixed(2);buildWeightMatrix()">
+        <div class="val" id="clampAlphaVal">0.80</div></div>
+      <div class="ctrl"><label>Iterations</label>
+        <input type="range" id="iters" min="1" max="30" step="1" value="10" oninput="document.getElementById('itersVal').textContent=this.value;buildWeightMatrix()">
+        <div class="val" id="itersVal">10</div></div>
+    </div>
+    <div id="wMatrix"></div>
+    <div id="tMatrix" style="margin-top:12px"></div>
+  </div>
+
+  <!-- PROPAGATION -->
+  <div class="section">
+    <div class="section-title">🌊 Label Propagation — Iteration by Iteration</div>
+    <div id="propTable"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Soft Label Values per Node over Iterations</h4><canvas id="propChart"></canvas></div>
+      <div class="chart-box"><h4>Node Positions (labeled vs unlabeled)</h4><canvas id="nodeChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Fixed small dataset: 6 nodes in 2D
+// Labeled: 0 (class A), 5 (class B). Unlabeled: 1,2,3,4
+const NODES=[
+  {x:0,y:0,label:1,labeled:true},   // 0 class A
+  {x:1,y:0.5,label:0.5,labeled:false}, // 1
+  {x:2,y:1,label:0.5,labeled:false},   // 2
+  {x:1.5,y:2,label:0.5,labeled:false}, // 3
+  {x:0.5,y:2.5,label:0.5,labeled:false},// 4
+  {x:0,y:3,label:0,labeled:true}    // 5 class B
+];
+const N=NODES.length;
+
+function sq(a){return a*a}
+function dist2(i,j){return sq(NODES[i].x-NODES[j].x)+sq(NODES[i].y-NODES[j].y)}
+
+function buildWeightMatrix(){
+  const gamma=parseFloat(document.getElementById('rbfGamma').value);
+  const alpha=parseFloat(document.getElementById('clampAlpha').value);
+  const iters=parseInt(document.getElementById('iters').value);
+
+  // W matrix
+  const W=Array.from({length:N},(_,i)=>Array.from({length:N},(_,j)=>{
+    if(i===j) return 0;
+    return Math.exp(-gamma*dist2(i,j));
+  }));
+
+  // Render W with formula
+  let html=`<div class="step-trace"><div class="step-num">WEIGHT MATRIX W (N×N), W_ij = exp(−${gamma}·‖x_i−x_j‖²)</div>
+  <table class="math-table"><thead><tr><th>Node i\j</th>`;
+  for(let j=0;j<N;j++) html+=`<th>j=${j}${NODES[j].labeled?'★':''}</th>`;
+  html+='</tr></thead><tbody>';
+  for(let i=0;i<N;i++){
+    html+=`<tr><td>i=${i}${NODES[i].labeled?'★':''}</td>`;
+    for(let j=0;j<N;j++){
+      const d2=dist2(i,j);
+      html+=`<td title="d²=${d2.toFixed(3)}, exp(−${gamma}×${d2.toFixed(3)})">${W[i][j].toFixed(4)}</td>`;
+    }
+    html+='</tr>';
+  }
+  html+='</tbody></table></div>';
+  document.getElementById('wMatrix').innerHTML=html;
+
+  // Row-normalize → T
+  const T=W.map(row=>{const s=row.reduce((a,b)=>a+b,0);return row.map(v=>s>0?v/s:0);});
+  let thtml=`<div class="step-trace"><div class="step-num">TRANSITION MATRIX T = ROW-NORMALIZED W. T_ij = W_ij/Σ_k W_ik</div>
+  <table class="math-table"><thead><tr><th>Node</th>`;
+  for(let j=0;j<N;j++) thtml+=`<th>j=${j}</th>`;
+  thtml+=`<th>Row sum</th></tr></thead><tbody>`;
+  for(let i=0;i<N;i++){
+    thtml+=`<tr><td>i=${i}</td>`;
+    T[i].forEach(v=>thtml+=`<td>${v.toFixed(4)}</td>`);
+    thtml+=`<td class="result">${T[i].reduce((a,b)=>a+b,0).toFixed(4)}</td></tr>`;
+  }
+  thtml+='</tbody></table></div>';
+  document.getElementById('tMatrix').innerHTML=thtml;
+
+  // Propagate
+  let F=NODES.map(n=>n.label);
+  const Y=NODES.map(n=>n.label);
+  const history=[F.slice()];
+
+  for(let t=0;t<iters;t++){
+    // TF
+    const TF=new Array(N).fill(0);
+    for(let i=0;i<N;i++) for(let j=0;j<N;j++) TF[i]+=T[i][j]*F[j];
+    F=F.map((v,i)=>NODES[i].labeled?Y[i]:alpha*TF[i]+(1-alpha)*Y[i]);
+    history.push(F.slice());
+  }
+
+  let phtml=`<div class="step-trace"><div class="step-num">LABEL PROPAGATION — F values per iteration (class-A probability)</div>
+  <table class="math-table"><thead><tr><th>Iter t</th>`;
+  NODES.forEach((_,i)=>phtml+=`<th>Node ${i}${NODES[i].labeled?'★':''}</th>`);
+  phtml+=`</tr></thead><tbody>`;
+  history.forEach((row,t)=>{
+    phtml+=`<tr><td>${t}</td>`;
+    row.forEach((v,i)=>phtml+=`<td class="${NODES[i].labeled?'result':''}">${v.toFixed(4)}</td>`);
+    phtml+='</tr>';
+  });
+  phtml+='</tbody></table></div>';
+  phtml+=`<div class="step-trace"><div class="step-num">FINAL PREDICTIONS (t=${iters})</div>
+  <table class="math-table"><thead><tr><th>Node</th><th>Type</th><th>P(class A)</th><th>Predicted Class</th></tr></thead><tbody>`;
+  history[history.length-1].forEach((v,i)=>{
+    phtml+=`<tr><td>Node ${i}</td><td>${NODES[i].labeled?'Labeled':'Unlabeled'}</td><td>${v.toFixed(4)}</td><td class="result">${v>=0.5?'A':'B'}</td></tr>`;
+  });
+  phtml+='</tbody></table></div>';
+  document.getElementById('propTable').innerHTML=phtml;
+
+  if(window.propC) window.propC.destroy();
+  if(window.nodeC) window.nodeC.destroy();
+  const colors=['#f472b6','#22d3ee','#f59e0b','#10b981','#a78bfa','#34d399'];
+  window.propC=new Chart('propChart',{type:'line',data:{labels:history.map((_,i)=>i),datasets:NODES.map((n,i)=>({label:`Node ${i}${n.labeled?'★':''}`,data:history.map(h=>+h[i].toFixed(4)),borderColor:colors[i],tension:.3,pointRadius:2,fill:false}))},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{min:0,max:1,ticks:{color:'#94a3b8'}}}}});
+  const final=history[history.length-1];
+  window.nodeC=new Chart('nodeChart',{type:'scatter',data:{datasets:[
+    {label:'Labeled A',data:NODES.filter(n=>n.labeled&&n.label===1).map(n=>({x:n.x,y:n.y})),backgroundColor:'#22d3ee',pointRadius:10,pointStyle:'triangle'},
+    {label:'Labeled B',data:NODES.filter(n=>n.labeled&&n.label===0).map(n=>({x:n.x,y:n.y})),backgroundColor:'#ef4444',pointRadius:10,pointStyle:'rect'},
+    {label:'Unlabeled (→A)',data:NODES.map((n,i)=>({n,i})).filter(({n,i})=>!n.labeled&&final[i]>=0.5).map(({n})=>({x:n.x,y:n.y})),backgroundColor:'rgba(34,211,238,.5)',pointRadius:7},
+    {label:'Unlabeled (→B)',data:NODES.map((n,i)=>({n,i})).filter(({n,i})=>!n.labeled&&final[i]<0.5).map(({n})=>({x:n.x,y:n.y})),backgroundColor:'rgba(239,68,68,.5)',pointRadius:7}
+  ]},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+}
+
+buildWeightMatrix();
+</script>
+</body>
+</html>

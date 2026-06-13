@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Module 6 — Forecasting Models</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#38bdf8;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(125,211,252,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(56,189,248,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2rem;font-weight:800;margin-bottom:10px}.hero p{color:var(--text2);max-width:540px;margin:0 auto}
+.container{max-width:700px;margin:0 auto;padding:40px 24px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;text-decoration:none;color:var(--text);transition:border-color .2s,transform .2s;display:block;max-width:500px;margin:0 auto}
+.card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.card h3{font-size:1.1rem;font-weight:700;margin-bottom:10px}
+.card p{font-size:.85rem;color:var(--text2);line-height:1.6}
+.chip{display:inline-block;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.2);border-radius:12px;padding:4px 12px;font-size:.74rem;color:var(--accent);margin-top:14px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="../index.html">🏠 Home</a><span style="color:var(--text2);font-size:.85rem"> › Module 6</span></div>
+<div class="hero">
+  <div class="hero-badge">MODULE 06</div>
+  <h1>📈 Forecasting Models</h1>
+  <p style="color:var(--text2)">ARIMA differencing passes and Holt-Winters triple exponential smoothing — full iteration tables with adjustable parameters.</p>
+</div>
+<div class="container">
+  <a class="card" href="visualization.html">
+    <h3>📈 ARIMA &amp; Holt-Winters</h3>
+    <p>ARIMA(p,d,q): full differencing table, AR lag computation, MA residuals. Holt-Winters: every iteration of Level/Trend/Seasonal with sliders for α, β, γ. Forecast 4 steps ahead.</p>
+    <span class="chip">ARIMA</span><span class="chip">Holt-Winters</span><span class="chip">Forecast</span><span class="chip">α β γ sliders</span>
+  </a>
+</div>
+</body>
+</html>

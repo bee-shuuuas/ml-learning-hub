@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ensemble Learning — Interactive Visualization</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#8b5cf6;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text)}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(167,139,250,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(139,92,246,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2.2rem;font-weight:800;margin-bottom:12px}.hero p{color:var(--text2);max-width:600px;margin:0 auto;line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:24px}
+.section-title{font-size:1.1rem;font-weight:700;margin-bottom:20px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px;align-items:flex-end}
+.ctrl{flex:1;min-width:150px}
+.ctrl label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:6px;font-weight:600}
+.ctrl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctrl .val{font-size:.9rem;color:var(--accent);font-weight:700;margin-top:4px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn:hover{opacity:.85}
+.formula-box{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-family:'Courier New',monospace;font-size:.85rem;line-height:2;color:var(--text2)}
+.hl{color:var(--accent);font-weight:700}.hl2{color:#22d3ee;font-weight:700}.hl3{color:#10b981;font-weight:700}
+.math-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.math-table th{background:rgba(139,92,246,.12);color:var(--accent);padding:9px 12px;border-bottom:2px solid var(--border);text-align:left;font-size:.78rem}
+.math-table td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);font-family:'Courier New',monospace}
+.math-table tr:hover td{background:rgba(255,255,255,.03)}
+.result{color:var(--accent);font-weight:700}
+.step-trace{background:rgba(0,0,0,.3);border-left:3px solid var(--accent);padding:14px 16px;margin-bottom:10px;border-radius:0 8px 8px 0}
+.step-num{font-size:.75rem;color:var(--accent);font-weight:700;margin-bottom:6px;text-transform:uppercase}
+.step-formula{font-family:'Courier New',monospace;font-size:.82rem;line-height:1.9;color:var(--text2)}
+.step-result{color:#8b5cf6;font-weight:700}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:rgba(0,0,0,.2);border:1px solid var(--border);border-radius:12px;padding:16px}
+.chart-box h4{font-size:.9rem;color:var(--text2);margin-bottom:12px}
+.chart-box canvas{max-height:240px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a href="../../../index.html">🏠 Home</a>
+  <span style="color:var(--text2);font-size:.85rem"> › Module 2 › Ensemble Learning</span>
+</div>
+<div class="hero">
+  <div class="hero-badge">MODULE 02 — TOPIC 08</div>
+  <h1>🎯 Ensemble Learning</h1>
+  <p>AdaBoost: every round's weighted error ε, learner weight α, sample weight updates for all points. GradientBoosting residual fitting — all traced step-by-step.</p>
+</div>
+
+<div class="container">
+
+  <!-- ADABOOST -->
+  <div class="section">
+    <div class="section-title">🔺 AdaBoost — All Rounds Fully Traced</div>
+    <div class="formula-box">
+      AdaBoost iteratively trains weak learners, up-weighting misclassified samples:<br>
+      <span class="hl">Weighted error: ε_t = Σ wᵢ × 𝟙[hₜ(xᵢ) ≠ yᵢ]</span><br>
+      <span class="hl2">Learner weight: α_t = 0.5 × log((1−ε_t)/ε_t)</span><br>
+      <span class="hl3">Weight update: wᵢ ← wᵢ × exp(−α_t × yᵢ × hₜ(xᵢ))</span><br>
+      Then normalize: wᵢ ← wᵢ / Σwⱼ<br>
+      Final: H(x) = sign(Σ α_t × hₜ(x))
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Number of rounds T</label>
+        <input type="range" id="rounds" min="1" max="5" step="1" value="3" oninput="document.getElementById('roundsVal').textContent=this.value;runAdaBoost()">
+        <div class="val" id="roundsVal">3</div></div>
+    </div>
+    <div id="adaOutput"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Sample Weights per Round</h4><canvas id="weightChart"></canvas></div>
+      <div class="chart-box"><h4>Learner Weights α_t</h4><canvas id="alphaChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- GRADIENT BOOSTING -->
+  <div class="section">
+    <div class="section-title">📉 Gradient Boosting — Residual Fitting</div>
+    <div class="formula-box">
+      <span class="hl">Gradient Boosting (squared loss):</span><br>
+      Initialize: F₀(x) = ȳ (mean of targets)<br>
+      Round t: 1. Compute pseudo-residuals: <span class="hl2">rᵢ = yᵢ − Fₜ₋₁(xᵢ)</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 2. Fit tree hₜ on {(xᵢ, rᵢ)}<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 3. Update: <span class="hl3">Fₜ(x) = Fₜ₋₁(x) + η × hₜ(x)</span><br>
+      η = learning rate (shrinkage)
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl"><label>Learning rate η</label>
+        <input type="range" id="gbLr" min=".05" max="1" step=".05" value=".5" oninput="document.getElementById('gbLrVal').textContent=parseFloat(this.value).toFixed(2);runGB()">
+        <div class="val" id="gbLrVal">0.50</div></div>
+      <div class="ctrl"><label>Number of boosting rounds</label>
+        <input type="range" id="gbRounds" min="1" max="5" step="1" value="3" oninput="document.getElementById('gbRoundsVal').textContent=this.value;runGB()">
+        <div class="val" id="gbRoundsVal">3</div></div>
+    </div>
+    <div id="gbOutput"></div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Residuals per Boosting Round</h4><canvas id="residChart"></canvas></div>
+      <div class="chart-box"><h4>MSE per Boosting Round</h4><canvas id="gbLossChart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// AdaBoost data: 8 samples, labels ±1
+const X=[1,2,3,4,5,6,7,8];
+const Y=[1,1,1,-1,1,-1,-1,-1];  // true labels
+
+// Simple weak learner: threshold on X
+function weakLearn(x,thresh,dir){
+  return x.map(xi=>dir*(xi<=thresh?1:-1));
+}
+function bestStump(x,y,w){
+  let best={err:Infinity};
+  for(const t of x){
+    for(const dir of [1,-1]){
+      const pred=weakLearn(x,t,dir);
+      const err=y.reduce((a,yi,i)=>a+(pred[i]!==yi?w[i]:0),0);
+      if(err<best.err) best={err,t,dir,pred};
+    }
+  }
+  return best;
+}
+
+function runAdaBoost(){
+  const T=parseInt(document.getElementById('rounds').value);
+  const n=X.length;
+  let w=Array(n).fill(1/n);
+  const allWeights=[w.slice()];
+  const alphas=[];
+  const stumps=[];
+  let html='';
+
+  for(let t=0;t<T;t++){
+    const stump=bestStump(X,Y,w);
+    const eps=stump.err;
+    const alpha=0.5*Math.log((1-eps)/eps);
+    alphas.push(alpha);
+    stumps.push(stump);
+
+    html+=`<div class="step-trace"><div class="step-num">ROUND ${t+1}: Threshold x≤${stump.t} (dir=${stump.dir>0?'+':'-'})</div>
+    <div class="step-formula">Current weights: [${w.map(wi=>wi.toFixed(4)).join(', ')}]<br>
+    Predictions: [${stump.pred.join(', ')}]<br>
+    True labels: [${Y.join(', ')}]<br><br>
+    <b>Weighted Error:</b><br>
+    ε = Σ wᵢ × 𝟙[pred≠y] = ${Y.map((yi,i)=>stump.pred[i]!==yi?`w${i+1}=${w[i].toFixed(4)}`:'0').filter(s=>s!=='0').join(' + ')||'0'}<br>
+    &nbsp;&nbsp;<span class="step-result">= ${eps.toFixed(4)}</span><br><br>
+    <b>Learner Weight:</b><br>
+    α_${t+1} = 0.5 × log((1-ε)/ε) = 0.5 × log((1-${eps.toFixed(4)})/${eps.toFixed(4)})<br>
+    &nbsp;&nbsp;= 0.5 × log(${((1-eps)/eps).toFixed(4)}) <span class="step-result">= ${alpha.toFixed(4)}</span><br><br>
+    <b>Weight Update for each sample:</b></div>
+    <table class="math-table" style="margin-top:8px"><thead><tr><th>i</th><th>xᵢ</th><th>yᵢ</th><th>hₜ(xᵢ)</th><th>wᵢ old</th><th>Correct?</th><th>wᵢ×exp(factor)</th><th>wᵢ new (normalized)</th></tr></thead><tbody>`;
+
+    const newW=w.map((wi,i)=>{
+      const factor=-alpha*Y[i]*stump.pred[i];
+      return wi*Math.exp(factor);
+    });
+    const wSum=newW.reduce((a,b)=>a+b,0);
+    const wNorm=newW.map(wi=>wi/wSum);
+
+    Y.forEach((yi,i)=>{
+      const factor=-alpha*yi*stump.pred[i];
+      const correct=stump.pred[i]===yi;
+      html+=`<tr><td>${i+1}</td><td>${X[i]}</td><td>${yi}</td><td>${stump.pred[i]}</td><td>${w[i].toFixed(4)}</td><td style="color:${correct?'#10b981':'#ef4444'}">${correct?'✓':'✗'}</td><td>${w[i].toFixed(4)}×exp(${factor.toFixed(3)}) = ${newW[i].toFixed(4)}</td><td class="result">${wNorm[i].toFixed(4)}</td></tr>`;
+    });
+    html+='</tbody></table></div>';
+    w=wNorm;
+    allWeights.push(w.slice());
+  }
+
+  // Final prediction
+  html+=`<div class="step-trace"><div class="step-num">FINAL ENSEMBLE H(x)</div>
+  <div class="step-formula">H(x) = sign(${alphas.map((a,t)=>`${a.toFixed(3)}×h${t+1}(x)`).join(' + ')})<br>
+  ${X.map((xi,i)=>{
+    const score=stumps.reduce((a,s,t)=>a+alphas[t]*s.pred[i],0);
+    const H=score>=0?1:-1;
+    return`x=${xi}: score=${score.toFixed(4)} → sign=${H} (true=${Y[i]}) ${H===Y[i]?'✓':'✗'}`;
+  }).join('<br>')}
+  <span class="step-result">Final accuracy = ${X.filter((_,i)=>{
+    const score=stumps.reduce((a,s,t)=>a+alphas[t]*s.pred[i],0);
+    return(score>=0?1:-1)===Y[i];
+  }).length}/${X.length}</span></div></div>`;
+
+  document.getElementById('adaOutput').innerHTML=html;
+
+  // Charts
+  if(window.wC) window.wC.destroy();
+  if(window.aC) window.aC.destroy();
+  window.wC=new Chart('weightChart',{type:'line',data:{labels:X.map(x=>`x=${x}`),datasets:allWeights.map((w,r)=>({label:`Round ${r}`,data:w,borderColor:['#94a3b8','#8b5cf6','#22d3ee','#10b981','#f59e0b','#ef4444'][r]||'#fff',borderWidth:2,pointRadius:3,tension:.3}))},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+  window.aC=new Chart('alphaChart',{type:'bar',data:{labels:alphas.map((_,t)=>`α_${t+1}`),datasets:[{data:alphas.map(a=>+a.toFixed(4)),backgroundColor:'rgba(139,92,246,.5)',borderColor:'#8b5cf6',borderWidth:2,borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+}
+
+function runGB(){
+  const lr=parseFloat(document.getElementById('gbLr').value);
+  const T=parseInt(document.getElementById('gbRounds').value);
+  // Simple dataset
+  const xGb=[1,2,3,4,5,6], yGb=[2.5,4.1,6.8,8.2,10.5,12.1];
+  const n=xGb.length;
+  const y0=yGb.reduce((a,b)=>a+b,0)/n;
+  let Ft=Array(n).fill(y0);
+  let html=`<div class="step-trace"><div class="step-num">INITIALIZATION</div>
+  <div class="step-formula">F₀(x) = ȳ = (${yGb.join('+')})/n = ${yGb.reduce((a,b)=>a+b,0).toFixed(2)}/${n} <span class="step-result">= ${y0.toFixed(4)}</span></div></div>`;
+
+  const mseHistory=[computeMSE(yGb,Ft)];
+  const residHistory=[];
+
+  for(let t=0;t<T;t++){
+    const r=yGb.map((yi,i)=>yi-Ft[i]);
+    residHistory.push(r.slice());
+    const rMean=r.reduce((a,b)=>a+b,0)/n;
+    const newFt=Ft.map(fi=>fi+lr*rMean);
+
+    html+=`<div class="step-trace"><div class="step-num">ROUND ${t+1}</div>
+    <div class="step-formula"><b>Pseudo-residuals rᵢ = yᵢ − Fₜ₋₁(xᵢ):</b><br>
+    ${yGb.map((yi,i)=>`r${i+1} = ${yi} − ${Ft[i].toFixed(4)} = ${(yi-Ft[i]).toFixed(4)}`).join('<br>')}<br>
+    Mean residual (simple stump prediction) = ${rMean.toFixed(4)}<br><br>
+    <b>Update Fₜ(x) = Fₜ₋₁(x) + η × stump(x):</b><br>
+    ${Ft.map((fi,i)=>`F${t+1}(x${i+1}) = ${fi.toFixed(4)} + ${lr}×${rMean.toFixed(4)} = <span class="step-result">${(fi+lr*rMean).toFixed(4)}</span>`).join('<br>')}<br>
+    MSE before = ${computeMSE(yGb,Ft).toFixed(4)} → MSE after = ${computeMSE(yGb,newFt).toFixed(4)}</div></div>`;
+
+    Ft=newFt;
+    mseHistory.push(computeMSE(yGb,Ft));
+  }
+
+  document.getElementById('gbOutput').innerHTML=html;
+
+  if(window.rC) window.rC.destroy();
+  if(window.mC) window.mC.destroy();
+  window.rC=new Chart('residChart',{type:'bar',data:{labels:xGb.map(x=>`x=${x}`),datasets:residHistory.map((r,t)=>({label:`Round ${t+1}`,data:r.map(v=>+v.toFixed(4)),backgroundColor:`rgba(139,92,246,${.3+t*.1})`,borderColor:'#8b5cf6',borderWidth:1}))},options:{responsive:true,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+  window.mC=new Chart('gbLossChart',{type:'line',data:{labels:mseHistory.map((_,t)=>t),datasets:[{label:'MSE',data:mseHistory.map(v=>+v.toFixed(4)),borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,.1)',fill:true,tension:.3,pointRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#94a3b8'},title:{display:true,text:'Boosting Round',color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+}
+
+function computeMSE(y,yhat){return y.reduce((a,yi,i)=>a+(yi-yhat[i])**2,0)/y.length}
+
+runAdaBoost();
+runGB();
+</script>
+</body>
+</html>

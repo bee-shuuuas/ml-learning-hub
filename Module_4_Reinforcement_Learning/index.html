@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Module 4 — Reinforcement Learning</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e1a;--card:#1e293b;--border:#334155;--accent:#a78bfa;--text:#e2e8f0;--text2:#94a3b8}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;gap:12px;align-items:center}
+.topbar a{color:var(--text2);text-decoration:none;font-size:.85rem}.topbar a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,rgba(167,139,250,.12),rgba(196,181,253,.05));padding:48px 32px;text-align:center;border-bottom:1px solid var(--border)}
+.hero-badge{display:inline-block;background:rgba(167,139,250,.15);border:1px solid var(--accent);border-radius:20px;padding:5px 16px;font-size:.75rem;color:var(--accent);margin-bottom:16px}
+.hero h1{font-size:2rem;font-weight:800;margin-bottom:10px}.hero p{color:var(--text2);max-width:540px;margin:0 auto}
+.container{max-width:800px;margin:0 auto;padding:40px 24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;text-decoration:none;color:var(--text);transition:border-color .2s,transform .2s;display:block}
+.card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.card-badge{font-size:.72rem;color:var(--accent);font-weight:700;margin-bottom:10px;letter-spacing:.05em}
+.card h3{font-size:1.05rem;font-weight:700;margin-bottom:8px}
+.card p{font-size:.82rem;color:var(--text2);line-height:1.5}
+.chip{display:inline-block;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.2);border-radius:12px;padding:3px 10px;font-size:.7rem;color:var(--accent);margin-top:10px;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="topbar"><a href="../index.html">🏠 Home</a><span style="color:var(--text2);font-size:.85rem"> › Module 4</span></div>
+<div class="hero">
+  <div class="hero-badge">MODULE 04</div>
+  <h1>🎮 Reinforcement Learning</h1>
+  <p style="color:var(--text2)">Model-Based and Model-Free methods — Value Iteration on GridWorld, Q-Learning and SARSA episode traces.</p>
+</div>
+<div class="container">
+  <div class="grid">
+    <a class="card" href="01_Model_Based_Methods/visualization.html">
+      <div class="card-badge">TOPIC 01</div>
+      <h3>Model-Based Methods</h3>
+      <p>Bellman optimality equation, Value Iteration sweep-by-sweep on 4×4 GridWorld. Convergence curve, V(s) per state animated.</p>
+      <span class="chip">Bellman</span><span class="chip">GridWorld</span><span class="chip">Value Iter</span>
+    </a>
+    <a class="card" href="02_Model_Free_Methods/visualization.html">
+      <div class="card-badge">TOPIC 02</div>
+      <h3>Model-Free Methods</h3>
+      <p>Q-Learning vs SARSA: step-by-step Q-table updates, TD-error, ε-greedy math, episode reward & length comparison.</p>
+      <span class="chip">Q-Learning</span><span class="chip">SARSA</span><span class="chip">ε-greedy</span>
+    </a>
+  </div>
+</div>
+</body>
+</html>
